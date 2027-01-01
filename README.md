@@ -1,6 +1,6 @@
-# Discord Wrapped
+# Messages Wrapped
 
-This repository contains two offline recaps.
+Switch between the two offline recaps using the dashboard dropdown in the header. Use the **Back** link to return after switching.
 
 - **Discord Wrapped** uses your Discord data package. Extract it to `data/`, run `python3 build.py`, and open [index.html](index.html).
 - **iMessage Wrapped** uses the Messages history on your Mac. See the [iMessage setup guide](imessage/README.md) or open [the preview](imessage/index.html) and choose **Try sample data**.

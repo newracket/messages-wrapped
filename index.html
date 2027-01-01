@@ -8,6 +8,8 @@
 <title>Discord Wrapped</title>
 <link rel="icon" href="assets/mark.svg">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="dashboard-switch.css">
+<script defer src="dashboard-switch.js"></script>
 <script defer src="private/index.js"></script>
 <script defer src="assets/sky.js"></script>
 <script defer src="stats.js"></script>
@@ -15,12 +17,21 @@
 </head>
 <body>
 <header><div class="wrap">
-  <div class="brand"><img src="assets/mark.svg" alt="">Discord <span>Wrapped</span></div>
+  <div class="brand"><img src="assets/mark.svg" alt=""><span class="brand-name">Wrapped</span>
+    <details class="dashboard-switch">
+      <summary aria-label="Switch dashboard, currently Discord">Discord</summary>
+      <div class="dashboard-options">
+        <a href="index.html" aria-current="page">Discord</a>
+        <a href="imessage/index.html?from=discord">iMessage</a>
+      </div>
+    </details>
+  </div>
   <div class="account"><button id="info" aria-label="About the data"><i data-icon="info"></i><span>Data info</span></button>
     <div class="identity"><div class="avatar"><img src="private/avatar.png" alt=""></div><b id="user"></b></div>
   </div>
 </div></header>
 <main class="wrap">
+  <a class="dashboard-back" href="imessage/index.html" data-back-from="imessage" hidden>← Back to iMessage</a>
   <section class="hero">
     <div class="eyebrow"><span class="spark">✦</span> YEAR IN REVIEW</div>
     <h1 id="title">Wrapped</h1>

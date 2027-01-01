@@ -8,6 +8,8 @@
 <title>iMessage Wrapped</title>
 <link rel="icon" href="assets/mark.svg">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../dashboard-switch.css">
+<script defer src="../dashboard-switch.js"></script>
 <script defer src="private/index.js"></script>
 <script defer src="assets/sky.js"></script>
 <script defer src="stats.js"></script>
@@ -15,12 +17,21 @@
 </head>
 <body>
 <header><div class="wrap">
-  <div class="brand"><img src="assets/mark.svg" alt="">iMessage <span>Wrapped</span></div>
+  <div class="brand"><img src="assets/mark.svg" alt=""><span class="brand-name">Wrapped</span>
+    <details class="dashboard-switch">
+      <summary aria-label="Switch dashboard, currently iMessage">iMessage</summary>
+      <div class="dashboard-options">
+        <a href="../index.html?from=imessage">Discord</a>
+        <a href="index.html" aria-current="page">iMessage</a>
+      </div>
+    </details>
+  </div>
   <div class="account"><button id="info" aria-label="About the data"><i data-icon="info"></i><span>Data info</span></button>
     <button id="setupBtn">Import guide</button>
   </div>
 </div></header>
 <main class="wrap">
+  <a class="dashboard-back" href="../index.html">← Back to Discord</a>
   <div id="demo" hidden>Sample conversations · No personal data loaded <button id="exitDemo">Exit demo</button></div>
   <section class="hero">
     <div class="eyebrow"><span class="spark">✦</span> YEAR IN REVIEW</div>
