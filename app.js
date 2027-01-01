@@ -235,10 +235,11 @@ function servers(key='days'){
   return ranking(title,stats.servers.filter(s=>s[key]).sort((a,b)=>b[key]-a[key]||b.m-a.m).map(s=>
     [s.name,num(s[key])+({v:' min',m:'',days:' days'})[key],'server',null,['guild',s.id]]),'',key==='days'?'trophy':'')
 }
-function contacts(kind,key='m'){
-  const title=key==='v'?'Voice destinations':({dm:'Top DMs',group:'Group chats',server:'Top channels'})[kind]
-  return ranking(title,stats.chats.filter(c=>(!kind||c.kind===kind)&&c[key]).sort((a,b)=>b[key]-a[key]).map(c=>[
-    (c.kind==='server'?'# ':'')+c.name,key==='v'?duration(c.v):num(c.m)+' msgs','chat',[c.gid?guild(c.gid):'',key==='m'?num(c.w)+' words':''].filter(Boolean).join(' · '),['chat',c.id]
+function conversationRanking(key='m'){
+  const voice=key==='v'
+  return ranking(voice?'Voice destinations':'Top conversations',stats.chats.filter(c=>c[key]).sort((a,b)=>b[key]-a[key]).map(c=>[
+    (c.kind==='server'?'# ':'')+c.name,voice?duration(c.v):num(c.m)+' msgs','chat',
+    [c.gid?guild(c.gid):'',voice?'':conversationKinds[c.kind],voice?'':num(c.w)+' words'].filter(Boolean).join(' · '),['chat',c.id]
   ]))
 }
 // Keep sorting local to this list. Rows always use the dashboard's current filters.
@@ -360,11 +361,12 @@ function render(){
   if(content()&&tab!=='Gaming')html+='<p class="notice">Message filters exclude reactions, server visits, opens and voice activity.</p>'
   if(tab==='Overview'){
     html+=content()?messaging():cards([['Messages sent','m',null,'Total sent'],['Voice minutes','v',null,num(t.v/60)+' hours connected'],['Emojis used','e',null,'Including reactions'],['Active days','a',null,'Days you sent messages']])
-    const side=visits&&s.servers.some(x=>x.days)?servers():filter.kind==='dm'?contacts('dm'):filter.kind==='group'?contacts('group'):s.servers.some(x=>x.m)?servers('m'):contacts('dm')
-    html+=split(activity(),side,true)
+    const showServerDays=visits&&s.servers.some(x=>x.days)
+    const showServers=s.servers.some(x=>x.m)
+    html+=split(activity(),showServerDays?servers():showServers?servers('m'):conversationRanking(),true)
     html+=split(habits(),top('Favorite emojis','emojis','',true))
     html+=heat('m')+split(bars('Peak hours','m',true),bars('Busiest weekdays','m',false))
-    html+=split(contacts('dm'),contacts('server'))
+    if(showServerDays||showServers)html+=conversationRanking()
   }
   if(tab==='Messages'){
     const words=split(top('Top words','words','Common filler words excluded'),top('Repeat phrases','phrases','Repeated messages of 2–6 words'))
@@ -388,7 +390,7 @@ function render(){
     const by=k=>s.chats.filter(c=>c.kind===k&&c.m),total=k=>by(k).reduce((n,c)=>n+c.m,0)
     html+=split(facts('Your circles',[['DM conversations',by('dm').length],['Group chats',by('group').length],['Servers posted in',s.servers.filter(x=>x.m).length],['Channels posted in',by('server').length],['Reactions added',num(t.r)]]),
       facts('Where you posted',['dm','group','server'].map(k=>[names[k],num(total(k))+' · '+pct(total(k),t.m)]).concat([['Most active DM',by('dm').sort((a,b)=>b.posted-a.posted)[0]?.name||'—'],['Servers visited',visits?s.servers.filter(x=>x.days).length:'—']])))
-    html+=split(contacts('dm'),contacts('group'))+split(servers('m'),contacts('server'))
+    html+=split(conversationRanking(),servers('m'))
     if(visits)html+=split(servers(),servers('v'))
     html+=ranking('Days posting in each server',s.servers.filter(x=>x.posted).sort((a,b)=>b.posted-a.posted).map(x=>[x.name,x.posted+' days','server',null,['guild',x.id]]))
   }
@@ -397,7 +399,7 @@ function render(){
     html+=split(activity(),facts('Voice highlights',[
       ['Longest connection',t.c?num(s.calls[0].v)+' min':'—'],['Average connection',t.c?num(t.v/t.c)+' min':'—'],['Listening time',num(t.b)+' min'],
       ['Longest streak',s.voiceStreak.n+' days'],['Peak hour',t.v?clock(peak(s.hours.map(x=>x.v))):'—']]),true)
-    html+=split(servers('v'),contacts(null,'v'))+split(bars('Minutes by hour','v',true),bars('Minutes by weekday','v',false))+heat('v')
+    html+=split(servers('v'),conversationRanking('v'))+split(bars('Minutes by hour','v',true),bars('Minutes by weekday','v',false))+heat('v')
     html+=ranking('Longest voice connections',s.calls.map(c=>[dateLabel(c.t),num(c.v)+' min','',archive.channels[c.id][1]]))
   }
   if(tab==='Gaming'&&!scoped()&&!content()){
