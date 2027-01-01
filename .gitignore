@@ -1,0 +1,9 @@
+data/
+data.zip
+private/
+__pycache__/
+.DS_Store
+imessage/import/
+imessage/*.app/
+imessage/*.db*
+imessage/*.vcf

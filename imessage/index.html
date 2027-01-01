@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e0e17">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file: data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; style-src 'self' file: 'unsafe-inline'; worker-src blob:">
+<title>iMessage Wrapped</title>
+<link rel="icon" href="assets/mark.svg">
+<link rel="stylesheet" href="style.css">
+<script defer src="private/index.js"></script>
+<script defer src="assets/sky.js"></script>
+<script defer src="stats.js"></script>
+<script defer src="setup.js"></script>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand"><img src="assets/mark.svg" alt="">iMessage <span>Wrapped</span></div>
+  <div class="account"><button id="info" aria-label="About the data"><i data-icon="info"></i><span>Data info</span></button>
+    <button id="setupBtn">Import guide</button>
+  </div>
+</div></header>
+<main class="wrap">
+  <div id="demo" hidden>Sample conversations · No personal data loaded <button id="exitDemo">Exit demo</button></div>
+  <section class="hero">
+    <div class="eyebrow"><span class="spark">✦</span> YEAR IN REVIEW</div>
+    <h1 id="title">Wrapped</h1>
+    <div class="hero-actions">
+      <button class="primary" id="play" disabled><i data-icon="play"></i>Play recap</button>
+      <button id="summary" aria-label="Preview summary card" title="Preview summary card" disabled><i data-icon="image"></i><span>Summary card</span></button>
+    </div>
+  </section>
+  <section id="startGuide" class="panel">
+    <div><h2>Build your private recap</h2>
+    <p>In the Mac importer, click <strong>Continue to Import</strong>. Then choose <strong>Use Contacts</strong> for names or <strong>Skip Contacts</strong> for masked addresses. If asked, select your Messages folder.</p>
+    <p>Each import saves an unencrypted snapshot in <code>private</code>. Keep this folder out of cloud sync. Nothing updates in the background.</p>
+    <p id="fallback" hidden>If nothing opens, double-click <strong>Import Messages.app</strong> in Finder beside <code>index.html</code>.</p></div>
+    <div class="start-actions"><button class="primary" id="launchImport">Import from Mac</button><button id="preview">Try sample data</button><button id="help">Import instructions</button></div>
+  </section>
+  <div id="dashboard" hidden>
+  <div class="toolbar">
+    <nav aria-label="Statistics" id="tabs"></nav>
+    <div class="controls">
+      <label class="select year"><i data-icon="calendar"></i><span id="yearText"></span><select id="year" aria-label="Year"></select><i data-icon="down"></i></label>
+      <button class="outline" id="filter"><i data-icon="filter"></i>Filters<span id="badge"></span></button>
+    </div>
+  </div>
+  <div id="chips"></div>
+  <div id="status" role="status">Reading your archive…</div>
+  <div id="output"></div>
+  </div>
+  <footer><span><i data-icon="lock"></i>Local archive · Pacific time</span><span id="coverage"></span></footer>
+</main>
+<dialog id="modal"></dialog>
+<div id="tip" hidden></div>
+</body></html>
