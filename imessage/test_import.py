@@ -5,7 +5,7 @@ from pathlib import Path
 import sqlite3
 import tempfile
 import unittest
-from export import build,read_db,normalize,body_text,instant
+from export import build,build_calls,read_db,normalize,body_text,instant
 
 def fixture(root):
     db=sqlite3.connect(root/'chat.db')
@@ -34,6 +34,40 @@ def fixture(root):
     return root/'chat.db'
 
 class TestImporter(unittest.TestCase):
+    def test_call_history(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / 'CallHistory.storedata'
+            writer = sqlite3.connect(source)
+            writer.executescript("""
+                PRAGMA journal_mode=WAL;
+                CREATE TABLE ZCALLRECORD (
+                    ZDATE REAL, ZDURATION REAL, ZORIGINATED INTEGER, ZANSWERED INTEGER,
+                    ZCALLTYPE INTEGER, ZADDRESS TEXT, ZUNIQUE_ID TEXT, ZDELETIONDATE REAL
+                );
+                INSERT INTO ZCALLRECORD VALUES
+                    (800000004,90.7,1,0,8,'tel:+1 (555) 010-0222','a',NULL),
+                    (800000004,90.7,1,0,8,'5550100222','a',NULL),
+                    (800000003,0,0,0,16,'nobody@example.com','b',NULL),
+                    (800000002,0,1,0,1,'nobody@example.com','c',NULL),
+                    (800000001,25,0,1,1,'nobody@example.com','d',800000005);
+            """)
+            try:
+                with read_db(source) as db:
+                    out = root / 'private'
+                    build_calls(db, [{'name': 'River', 'handles': ['5550100222']}], out)
+                export = (out / 'index.js').read_text()
+                self.assertNotIn('nobody@example.com', export)
+                data = json.loads(export.removeprefix('window.callArchive=').removesuffix(';'))
+                self.assertEqual(data['labels'], ['River', 'Caller 2'])
+                self.assertEqual([row[1:] for row in data['calls']], [
+                    [90, 'video', 'outgoing', 'answered', 0],
+                    [0, 'audio', 'incoming', 'missed', 1],
+                    [0, 'phone', 'outgoing', 'unanswered', 1],
+                ])
+            finally:
+                writer.close()
+
     def test_local_database(self):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder)

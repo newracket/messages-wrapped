@@ -7,8 +7,24 @@ let app = NSApplication.shared
 app.setActivationPolicy(.regular)
 let fm = FileManager.default
 let root = Bundle.main.bundleURL.deletingLastPathComponent()
-let copy = root.appendingPathComponent("import/chat.db")
-let source = fm.fileExists(atPath: copy.path) ? copy : fm.homeDirectoryForCurrentUser.appendingPathComponent("Library/Messages/chat.db")
+enum RecapSource {
+    case messages, calls
+
+    var label: String { self == .calls ? "Calls & FaceTime" : "iMessage" }
+    var filename: String { self == .calls ? "CallHistory.storedata" : "chat.db" }
+    var folderPath: String {
+        self == .calls ? "Library/Application Support/CallHistoryDB" : "Library/Messages"
+    }
+    var liveFolder: URL { fm.homeDirectoryForCurrentUser.appendingPathComponent(folderPath) }
+    var dashboard: URL {
+        self == .calls ? root.deletingLastPathComponent().appendingPathComponent("calls") : root
+    }
+    var database: URL {
+        let copy = dashboard.appendingPathComponent("import").appendingPathComponent(filename)
+        return fm.fileExists(atPath: copy.path) ? copy : liveFolder.appendingPathComponent(filename)
+    }
+}
+
 let python = ["/Library/Frameworks/Python.framework/Versions/3.12/bin/python3","/opt/homebrew/bin/python3","/usr/local/bin/python3","/usr/bin/python3"].first { fm.isExecutableFile(atPath:$0) }
 
 func ask(_ title:String, _ body:String, _ buttons:[String]) -> Int {
@@ -26,26 +42,26 @@ func readable(_ url:URL) -> Bool {
 }
 class FolderShortcut:NSButton {
     weak var panel:NSOpenPanel?
-    @objc func goHome(){
-        panel?.directoryURL = fm.homeDirectoryForCurrentUser.appendingPathComponent("Library/Messages")
-    }
+    var folder: URL?
+    @objc func goHome() { panel?.directoryURL = folder }
 }
-func choose() -> URL? {
+func choose(_ source: RecapSource) -> URL? {
     let panel = NSOpenPanel()
-    panel.message = "Select the Messages folder or chat.db. To find it manually, press ⇧⌘G and enter ~/Library/Messages."
-    panel.directoryURL = source.deletingLastPathComponent()
+    panel.message = "Select the folder containing \(source.filename). Press ⇧⌘G and enter ~/\(source.folderPath) to go there."
+    panel.directoryURL = source.liveFolder
     panel.canChooseFiles = true
-    let shortcut=FolderShortcut(title:"Go to Messages folder",target:nil,action:#selector(FolderShortcut.goHome))
+    let shortcut=FolderShortcut(title:"Go to \(source.liveFolder.lastPathComponent) folder",target:nil,action:#selector(FolderShortcut.goHome))
     shortcut.target=shortcut
     shortcut.panel=panel
+    shortcut.folder=source.liveFolder
     shortcut.sizeToFit()
     panel.accessoryView=shortcut
     app.activate(ignoringOtherApps:true)
     panel.canChooseDirectories = true
     panel.prompt = "Select"
     guard panel.runModal() == .OK, let dir=panel.url else {return nil}
-    if dir.lastPathComponent=="chat.db" { return dir }
-    return dir.appendingPathComponent("chat.db")
+    if dir.lastPathComponent == source.filename { return dir }
+    return dir.appendingPathComponent(source.filename)
 }
 func contacts(_ store:CNContactStore) throws -> Data {
     let keys:[CNKeyDescriptor] = [CNContactFormatter.descriptorForRequiredKeys(for:.fullName),
@@ -73,7 +89,7 @@ func snapshotDatabase(from source: URL, to destination: URL) throws {
     var original: OpaquePointer?
     defer { sqlite3_close(original) }
     guard sqlite3_open_v2(source.path, &original, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else {
-        throw databaseError(original, "Couldn’t open the Messages database")
+        throw databaseError(original, "Couldn’t open the database")
     }
     sqlite3_busy_timeout(original, 5000)
     var snapshot: OpaquePointer?
@@ -91,13 +107,13 @@ func snapshotDatabase(from source: URL, to destination: URL) throws {
     }
 }
 
-func run(_ db:URL, _ data:Data) {
+func run(_ source: RecapSource, _ db:URL, _ data:Data) {
     guard let python=python, let script=Bundle.main.url(forResource:"export",withExtension:"py") else {
         stop("This importer needs Python 3.9 or newer and its bundled export.py.");return
     }
     let progress=NSAlert()
-    progress.messageText="Building your iMessage recap…"
-    progress.informativeText="Reading Messages locally. Large conversations can take a minute."
+    progress.messageText="Building your \(source.label) recap…"
+    progress.informativeText="Reading your history locally. Large imports can take a minute."
     let bar=NSProgressIndicator(frame:NSRect(x:0,y:0,width:270,height:16))
     bar.isIndeterminate=true
     bar.startAnimation(nil)
@@ -108,7 +124,7 @@ func run(_ db:URL, _ data:Data) {
         let staging = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
             .appendingPathComponent("MessagesRecap-\(UUID().uuidString)", isDirectory: true)
         defer { try? fm.removeItem(at: staging) }
-        let snapshot = staging.appendingPathComponent("chat.db")
+        let snapshot = staging.appendingPathComponent(source.filename)
         do {
             try fm.createDirectory(at: staging, withIntermediateDirectories: false,
                                    attributes: [.posixPermissions: 0o700])
@@ -116,17 +132,18 @@ func run(_ db:URL, _ data:Data) {
         } catch {
             DispatchQueue.main.async {
                 progress.window.orderOut(nil)
-                let option = ask("Couldn’t read Messages", error.localizedDescription +
-                    "\n\nTry selecting the entire Messages folder so the importer can read the database and its companion files. If you already selected the folder, quit Messages before trying again. You can also select a Finder copy of the database with its companion files.",
+                let option = ask("Couldn’t read \(source.label)", error.localizedDescription +
+                    "\n\nTry selecting the entire folder at ~/\(source.folderPath) so the importer can read the database and its companion files. You can also select a Finder copy of the database with its companion files.",
                     ["Choose Folder", "Close"])
-                if option == 0 { begin(forcePicker: true) }
+                if option == 0 { begin(source, forcePicker: true) }
                 else { app.terminate(nil) }
             }
             return
         }
         let process=Process(), input=Pipe(), output=Pipe()
         process.executableURL=URL(fileURLWithPath:python)
-        process.arguments=["-I",script.path,snapshot.path,"--output",root.appendingPathComponent("private").path,"--contacts-stdin"]
+        process.arguments=["-I",script.path,snapshot.path,"--output",source.dashboard.appendingPathComponent("private").path,"--contacts-stdin"]
+        if source == .calls { process.arguments?.append("--calls") }
         process.standardInput=input
         process.standardOutput=output
         process.standardError=output
@@ -142,7 +159,7 @@ func run(_ db:URL, _ data:Data) {
                 guard process.terminationStatus==0 else {
                     stop(message);return
                 }
-                NSWorkspace.shared.open(root.appendingPathComponent("index.html"))
+                NSWorkspace.shared.open(source.dashboard.appendingPathComponent("index.html"))
                 app.terminate(nil)
             }
         } catch {
@@ -150,26 +167,31 @@ func run(_ db:URL, _ data:Data) {
         }
     }
 }
-func begin(forcePicker: Bool = false){
+func begin(_ source: RecapSource, forcePicker: Bool = false){
     let db:URL
-    if !forcePicker && readable(source) {db=source}
+    if !forcePicker && readable(source.database) {db=source.database}
     else {
-        guard let file=choose() else {app.terminate(nil);return}
+        guard let file=choose(source) else {app.terminate(nil);return}
         db=file
     }
     guard readable(db) else {
-        stop("macOS blocked access or the selected folder has no chat.db. In Finder, quit Messages and copy chat.db, chat.db-wal and chat.db-shm (if present) into the import folder next to this app, then reopen the app.");return
+        let option = ask("Couldn’t access \(source.filename)",
+                         "Select ~/\(source.folderPath), or copy \(source.filename) and its -wal and -shm files, if present, using Finder. Then choose the folder containing that copy.",
+                         ["Choose Folder", "Close"])
+        if option == 0 { DispatchQueue.main.async { begin(source, forcePicker: true) } }
+        else { app.terminate(nil) }
+        return
     }
-    let option=ask("Build iMessage Wrapped?", "Read \(db.path) in read-only mode. This creates a local, unencrypted copy of message text and chat labels in the private folder beside the app. If your Desktop syncs to iCloud, move this folder to a local-only location first.\n\nUse Contacts to match names, or continue with masked numbers and emails.",["Use Contacts","Skip Contacts","Cancel"])
+    let option=ask("Build \(source.label) recap?", "Read \(db.path) in read-only mode. This creates an unencrypted recap in the dashboard’s local private folder. If your Desktop syncs to iCloud, move this folder to a local-only location first.\n\nUse Contacts to match names, or continue with masked numbers and emails.",["Use Contacts","Skip Contacts","Cancel"])
     if option==2 {app.terminate(nil);return}
     let empty=Data("[]".utf8)
-    if option==1 {run(db,empty);return}
+    if option==1 {run(source, db,empty);return}
     let store=CNContactStore()
     store.requestAccess(for:.contacts) { allowed, _ in
         let data = allowed ? try? contacts(store) : nil
         DispatchQueue.main.async {
             if data==nil && ask("Contacts unavailable","You can continue with masked numbers and emails, or review Contacts access in System Settings and reopen the importer.",["Continue","Cancel"])==1 {app.terminate(nil);return}
-            run(db,data ?? empty)
+            run(source, db,data ?? empty)
         }
     }
 }
@@ -177,10 +199,12 @@ class LaunchDelegate:NSObject, NSApplicationDelegate {
     private var window: NSWindow?
     private var importButton: NSButton?
     private var status: NSTextField?
+    private var source: RecapSource = .messages
+    private var picker: NSPopUpButton?
 
     func applicationDidFinishLaunching(_ notification:Notification) {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 480, height: 205),
+            contentRect: NSRect(x: 0, y: 0, width: 480, height: 250),
             styleMask: [.titled, .closable, .miniaturizable],
             backing: .buffered, defer: false
         )
@@ -188,14 +212,18 @@ class LaunchDelegate:NSObject, NSApplicationDelegate {
         window.isReleasedWhenClosed = false
         window.center()
 
-        let heading = NSTextField(labelWithString: "Build your iMessage recap")
+        let heading = NSTextField(labelWithString: "Build your recap")
         heading.font = .systemFont(ofSize: 22, weight: .semibold)
         let status = NSTextField(wrappingLabelWithString:
-            "Choose your Messages history and whether to use Contacts for names. Your recap is saved on this Mac.")
+            "Choose the history you want to import. Your recap is saved on this Mac.")
         let button = NSButton(title: "Continue to Import", target: self, action: #selector(startImport))
         button.bezelStyle = .rounded
         button.keyEquivalent = "\r"
-        let stack = NSStackView(views: [heading, status, button])
+        let picker = NSPopUpButton()
+        picker.addItems(withTitles: ["iMessage", "Calls & FaceTime"])
+        picker.setAccessibilityLabel("History to import")
+        picker.selectItem(at: source == .calls ? 1 : 0)
+        let stack = NSStackView(views: [heading, status, picker, button])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 16
@@ -212,6 +240,7 @@ class LaunchDelegate:NSObject, NSApplicationDelegate {
         self.window = window
         self.importButton = button
         self.status = status
+        self.picker = picker
         showWindow()
     }
 
@@ -222,8 +251,10 @@ class LaunchDelegate:NSObject, NSApplicationDelegate {
 
     @objc private func startImport() {
         importButton?.isEnabled = false
-        status?.stringValue = "Opening your Messages history. Check for a macOS prompt."
-        DispatchQueue.main.async { begin() }
+        let selected: RecapSource = picker?.indexOfSelectedItem == 1 ? .calls : .messages
+        picker?.isEnabled = false
+        status?.stringValue = "Opening your \(selected.label) history. Check for a macOS prompt."
+        DispatchQueue.main.async { begin(selected) }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -236,6 +267,11 @@ class LaunchDelegate:NSObject, NSApplicationDelegate {
     }
 
     func application(_ application:NSApplication, open urls:[URL]) {
+        if importButton?.isEnabled != false,
+           let url = urls.first, url.scheme == "imessage-wrapped" {
+            source = url.host == "calls" ? .calls : .messages
+            picker?.selectItem(at: source == .calls ? 1 : 0)
+        }
         showWindow()
     }
 }

@@ -48,8 +48,9 @@ const bounds=y=>y==='all'?[lo,hi]:[Math.max(lo,day(y+'-01-01')),Math.min(hi,day(
 const defaults=()=>({kind:'',direction:'',chats:[],query:'',has:'',week:range(7),min:0,max:23})
 let year=lastYear, tab='Overview', filter={...defaults(),start:bounds(year)[0],end:bounds(year)[1]}
 let stats, seq=0, metric='m', interval='auto', ranks=[], frames=[], frame=0, timer, paused
-const worker=new Worker(URL.createObjectURL(new Blob(['('+statsWorker.toString()+')()'],{type:'text/javascript'})))
+const worker=new Worker(URL.createObjectURL(new Blob([createMessageSimilarity.toString(),'\n('+statsWorker.toString()+')()'],{type:'text/javascript'})))
 worker.postMessage({meta:archive})
+const similarityPanel=createSimilarityPanel(worker,archive.channels)
 const jobs={},jobsReady={}
 window.loadYear=(year,payload)=>worker.postMessage({year,payload})
 function load(y){
@@ -70,6 +71,7 @@ function load(y){
 }
 worker.onerror=fail
 worker.onmessage=({data})=>{
+  if(data.similarity){similarityPanel.receive(data.similarity);return}
   if(data.error){console.error(data.error);fail();return}
   if(data.ready){archive.demo?jobsReady[data.ready]():$('#y'+data.ready).ready();return}
   if(data.seq!==seq)return
@@ -368,6 +370,7 @@ function render(){
     html+=total()+split(activity(),topConversations(),true)
     html+=split(balance(),habits())+heat('m')+split(top('Favorite emoji','emojis','',true),top('Tapbacks','reacts','',true))
   }else if(tab==='Messages'){
+    html+=similarityPanel.markup()
     html+=cards([['Messages','m',null,'In selection'],['Words','w',null,'In messages'],['Emoji','e',null,'In messages'],['Tapbacks','r',null,'Reactions added']])
     html+=split(top('Top words','words','Common filler words excluded'),top('Repeat phrases','phrases','Messages of 2–6 words'))
     html+=split(activity(),facts('Writing style',[
@@ -394,6 +397,7 @@ function render(){
   $('#play').disabled=$('#summary').disabled=!(t.m||t.r)
   if(s.missing)html+='<p class="notice">'+num(s.missing)+' message rows have no readable text or linked attachment. They count toward message totals only for activity and frequency statistics.</p>'
   $('#output').innerHTML=html
+  similarityPanel.bind(filter)
   if($('#conversation-list'))bindConversations()
   if($('#restore'))$('#restore').onclick=()=>{
     service='';$('#service').value='';year='all';interval='auto'

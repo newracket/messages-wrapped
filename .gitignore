@@ -4,6 +4,7 @@ private/
 __pycache__/
 .DS_Store
 imessage/import/
+calls/import/
 imessage/*.app/
 imessage/*.db*
 imessage/*.vcf

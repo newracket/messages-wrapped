@@ -1,9 +1,10 @@
 const dashboardSwitch = document.querySelector('.dashboard-switch')
-const dashboardBack = document.querySelector('[data-back-from]')
-
-if (dashboardBack) {
-  const source = new URLSearchParams(location.search).get('from')
-  dashboardBack.hidden = source !== dashboardBack.dataset.backFrom
+const dashboardBackLinks = [...document.querySelectorAll('[data-back-from]')]
+const dashboardSource = new URLSearchParams(location.search).get('from')
+const dashboardBack = dashboardBackLinks.find(link => link.dataset.backFrom === dashboardSource)
+  || dashboardBackLinks.find(link => link.hasAttribute('data-back-default'))
+for (const link of dashboardBackLinks) {
+  link.hidden = link !== dashboardBack
 }
 
 document.addEventListener('click', event => {

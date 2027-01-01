@@ -10,7 +10,7 @@ function statsWorker(){
     a.sort((a,b)=>a-b)
     return a.length?(a[Math.floor(a.length/2)]+a[Math.floor((a.length-1)/2)])/2:null
   }
-  function compute(f,summary=false){
+  function compute(f,summary=false,similarity=null){
     const totals=series(), days={}, hours=Array.from({length:24},series),week=Array.from({length:7},series)
     const chats=new Map(), selected=new Set(f.chats), words=new Map(),phrases=new Map(),emojis=new Map(),links=new Map(),reacts=new Map()
     const ours=[],theirs=[], previous=new Map(), active=new Set()
@@ -34,6 +34,7 @@ function statsWorker(){
         if((tap&&f.has&&f.has!=='tap')||(!tap&&f.has==='tap')||
           (f.has==='emoji'&&!em.length)||(f.has==='links'&&!/https?:\/\//i.test(text))||
           (f.has==='files'&&!files)||(f.has==='reply'&&!reply))continue
+        if(similarity){if(mine&&!tap)similarity.add(text,id);continue}
         if(!chats.has(id))chats.set(id,{id,name,kind,...series(),dates:new Set(),ours:[],theirs:[]})
         const c=chats.get(id)
         function add(k,n=1){
@@ -75,6 +76,7 @@ function statsWorker(){
         if(tokens.length>=2&&tokens.length<=6&&clean.length<48)count(phrases,clean)
       }
     }
+    if(similarity)return similarity.result()
     totals.a=active.size
     if(summary)return totals
     let prev=-1,n=0,streak=0,end
@@ -96,6 +98,14 @@ function statsWorker(){
         const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
         store.set(data.year,await new Response(stream).json())
         postMessage({ready:data.year})
+      }else if(data.similarity){
+        const {query,seq}=data.similarity
+        try{
+          const result=compute(data.filter,false,createMessageSimilarity(query))
+          postMessage({similarity:{seq,result}})
+        }catch{
+          postMessage({similarity:{seq,result:{error:true}}})
+        }
       }else{
         const stats=compute(data.filter)
         if(data.prev)stats.prev=compute(data.prev,true)

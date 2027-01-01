@@ -5,7 +5,7 @@ const fs=require('node:fs')
 const zlib=require('node:zlib')
 const context={Blob,Response,DecompressionStream,atob,URL,postMessage:data=>{context.last=data}}
 vm.createContext(context)
-vm.runInContext(fs.readFileSync('stats.js','utf8')+'\nstatsWorker()',context)
+vm.runInContext(fs.readFileSync('message-similarity.js','utf8')+'\n'+fs.readFileSync('stats.js','utf8')+'\nstatsWorker()',context)
 const send=async data=>{
   await context.onmessage({data})
   if(context.last?.error)throw Error(context.last.error)
@@ -51,6 +51,16 @@ async function test(){
   assert.equal((await run({query:'HELLO'})).totals.m,2)
   assert.equal((await run({min:22,max:0})).totals.v,2)
   assert.equal((await run({start:20001,end:20001})).totals.m,1)
+  const messages=[[t,0,"I'm down!",0],[t+1,1,'count me in',0],[t+2,0,'I am dwn',0],
+    [t+3,0,'I am not down',0],[t+4,1,'I am down with the flu',0],[t+5,0,'I am down?',0]]
+  await send({year:2024,payload:zlib.gzipSync(JSON.stringify({...data,m:messages})).toString('base64')})
+  const compare=async filter=>(await send({similarity:{query:"I'm down",seq:1},filter:{...base,...filter}})).similarity.result
+  const similar=await compare({})
+  assert.equal(similar.examined,6)
+  assert.equal(similar.matches,3)
+  assert.equal(similar.exact,1)
+  assert.equal(similar.chatCount,2)
+  assert.equal((await compare({kind:'server'})).matches,1)
   console.log('Worker checks passed')
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

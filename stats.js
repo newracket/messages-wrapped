@@ -22,7 +22,7 @@ function statsWorker() {
     }
     return {n:max,end}
   }
-  function compute(f, summary=false){
+  function compute(f, summary=false, similarity=null){
     const from=f.start*day, until=(f.end+1)*day
     const ids=new Set(f.chats), gids=new Set(f.servers)
     const needle=f.query.trim().toLowerCase()
@@ -68,6 +68,7 @@ function statsWorker() {
         const em=text.match(emojiRE)||[]
         if(f.has==='files'&&!files || f.has==='links'&&!/https?:\/\//i.test(text)||
           f.has==='emoji'&&!em.length||f.has==='mentions'&&!/<@[!&]?\d+>/.test(text))continue
+        if(similarity){similarity.add(text,id);continue}
         add(t,'m');messages.add(date(t))
         add(t,'e',em.length)
         if(summary) continue
@@ -102,6 +103,7 @@ function statsWorker() {
         for(const word of tokens)if(word.length>1&&!stop.has(word)&&!/^\d+$/.test(word))count(words,word)
         if(tokens.length>=2&&tokens.length<=6&&clean.length<48)count(phrases,clean)
       }
+      if(similarity)continue
       if(!content)for(const [t,id,e] of data.r){
         if(!valid(t)||!eligible[id])continue
         add(t,'r');add(t,'e')
@@ -150,6 +152,7 @@ function statsWorker() {
         }
       }
     }
+    if(similarity)return similarity.result()
     totals.a=messages.size
     if(summary)return totals
     for(const d of messages) days[d].a=1
@@ -169,6 +172,14 @@ function statsWorker() {
         const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
         store.set(data.year,await new Response(stream).json())
         postMessage({ready:data.year})
+      }else if(data.similarity){
+        const {query,seq}=data.similarity
+        try{
+          const result=compute(data.filter,false,createMessageSimilarity(query))
+          postMessage({similarity:{seq,result}})
+        }catch{
+          postMessage({similarity:{seq,result:{error:true}}})
+        }
       }else{
         const stats=compute(data.filter)
         if(data.prev)stats.prev=compute(data.prev,true)

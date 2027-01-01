@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),zlib=require('node:zlib')
 const cx=vm.createContext({Blob,URL,Response,DecompressionStream,atob,postMessage:d=>cx.last=d})
-vm.runInContext(fs.readFileSync('stats.js','utf8')+'\nstatsWorker()',cx)
+vm.runInContext(fs.readFileSync('../message-similarity.js','utf8')+'\n'+fs.readFileSync('stats.js','utf8')+'\nstatsWorker()',cx)
 async function send(data){
   await cx.onmessage({data})
   if(cx.last?.error)throw Error(cx.last.error)
@@ -31,6 +31,26 @@ async function test(){
   assert.equal((await run({chats:[0]})).totals.m,3)
   assert.equal((await run({query:'HI'})).totals.m,2)
   assert.equal((await run({has:'tap'})).totals.m,0)
+  const sample=[
+    [t,0,'On my way',0,1,'imessage','',t],
+    [t+1,0,'omw',0,0,'imessage','',t+1],
+    [t+2,1,'heading over',0,1,'imessage','',t+2],
+    [t+3,0,'be there soon',0,1,'rcs','',t+3],
+    [t+4,0,'',0,1,'imessage','❤️',t+4]
+  ]
+  await send({year:2024,payload:zlib.gzipSync(JSON.stringify(sample)).toString('base64')})
+  async function compare(filter){
+    await send({similarity:{query:'on my way',seq:1},filter:{
+      start:20000,end:20001,query:'',week:[0,1,2,3,4,5,6],min:0,max:23,service:'imessage',...filter
+    }})
+    return cx.last.similarity.result
+  }
+  const similar=await compare({})
+  assert.equal(similar.examined,2)
+  assert.equal(similar.matches,2)
+  assert.equal(similar.exact,1)
+  assert.equal((await compare({service:''})).matches,3)
+  assert.equal((await compare({direction:'received'})).matches,0)
   console.log('Worker checks passed')
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

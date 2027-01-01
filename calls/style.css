@@ -1,0 +1,54 @@
+:root {
+  --primary: #87ebd3;
+  --soft: #16322f;
+  --border: #294740;
+  --card: #142523;
+  --bg: #0c1615;
+}
+header { background: #11201e; }
+.hero { background-image: linear-gradient(90deg, #093528b3, #12392f48), url(../imessage/assets/night.png); }
+.hero h1 { font-size: clamp(54px, 8vw, 104px); }
+.hero p { color: #e2fbf3; }
+.call-import, .call-panel, .call-filters { padding: clamp(16px, 3vw, 28px); }
+.call-import p, .call-import li { color: #cee6e0; line-height: 1.55; }
+.call-import p, .call-import details, .call-actions { margin-top: 12px; }
+.call-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
+.call-actions a { display: inline-flex; align-items: center; color: #0c2420; background: var(--primary); text-decoration: none; }
+.call-filters, .call-cards, .call-grid { display: grid; gap: 14px; margin: 16px 0; }
+.call-filters { grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); }
+.call-filters label { display: grid; gap: 6px; color: #d4eae4; }
+.call-filters input, .call-filters select, #rank {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  background: var(--bg);
+}
+#rank { width: auto; margin: 10px 0 2px; }
+.call-cards { grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); }
+.call-card { padding: 18px; }
+.call-card h2 { font-size: 14px; color: #c6e1d9; }
+.call-card strong { display: block; color: var(--primary); font-size: clamp(21px, 3vw, 33px); margin-top: 6px; }
+.call-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 355px), 1fr)); }
+.call-panel h2 { margin-bottom: 10px; }
+.call-panel dl { margin: 0; }
+.call-panel dl div, .call-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+  padding: 9px 0;
+  overflow-wrap: anywhere;
+}
+.call-line button { text-align: left; overflow-wrap: anywhere; }
+.call-line small { color: #b1ccc5; }
+.call-panel dd { margin: 0; text-align: right; }
+.call-meter { margin-top: 8px; }
+.call-meter meter { display: block; width: 100%; height: 13px; accent-color: var(--primary); }
+.call-meter meter::-webkit-meter-optimum-value { background: var(--primary); }
+.call-meter p { display: flex; justify-content: space-between; gap: 10px; }
+#selection { margin: 10px 0; color: #c6e1d9; }
+@media(max-width: 410px) {
+  .call-line { flex-wrap: wrap; }
+}

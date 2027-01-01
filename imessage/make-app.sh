@@ -10,12 +10,12 @@ cat > "$dest/Info.plist" <<'PLIST'
 <key>CFBundleName</key><string>Import Messages</string>
 <key>CFBundleExecutable</key><string>Importer</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>2</string>
+<key>CFBundleVersion</key><string>3</string>
 <key>CFBundleURLTypes</key><array><dict>
 <key>CFBundleURLName</key><string>local.wrapped.MessagesImporter</string>
 <key>CFBundleURLSchemes</key><array><string>imessage-wrapped</string></array>
 </dict></array>
-<key>NSContactsUsageDescription</key><string>Match numbers and emails to names in your offline Messages recap. No address book is saved.</string>
+<key>NSContactsUsageDescription</key><string>Match numbers and emails to names in your offline message and call recaps. No address book is saved.</string>
 </dict></plist>
 PLIST
 cp export.py "$dest/Resources/"

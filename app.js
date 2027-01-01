@@ -48,8 +48,9 @@ const bounds=y=>y==='all'?[lo,hi]:[Math.max(lo,day(y+'-01-01')),Math.min(hi,day(
 const defaults=()=>({kind:'',servers:[],chats:[],query:'',has:'',week:range(7),min:0,max:23})
 let year=lastYear, tab='Overview', filter={...defaults(),start:bounds(year)[0],end:bounds(year)[1]}
 let stats, seq=0, metric='m', interval='auto', ranks=[], frames=[], frame=0, timer, paused
-const worker=new Worker(URL.createObjectURL(new Blob(['('+statsWorker.toString()+')()'],{type:'text/javascript'})))
+const worker=new Worker(URL.createObjectURL(new Blob([createMessageSimilarity.toString(),'\n('+statsWorker.toString()+')()'],{type:'text/javascript'})))
 worker.postMessage({meta:archive})
+const similarityPanel=createSimilarityPanel(worker,archive.channels)
 const jobs={}
 window.loadYear=(year,payload)=>worker.postMessage({year,payload})
 function load(y){
@@ -65,6 +66,7 @@ function load(y){
 }
 worker.onerror=fail
 worker.onmessage=({data})=>{
+  if(data.similarity){similarityPanel.receive(data.similarity);return}
   if(data.error){console.error(data.error);fail();return}
   if(data.ready){$('#y'+data.ready).ready();return}
   if(data.seq!==seq)return
@@ -369,6 +371,7 @@ function render(){
     if(showServerDays||showServers)html+=conversationRanking()
   }
   if(tab==='Messages'){
+    html+=similarityPanel.markup()
     const words=split(top('Top words','words','Common filler words excluded'),top('Repeat phrases','phrases','Repeated messages of 2–6 words'))
     html+=messaging()
     if(filter.chats.length===1)html+=conversationPanel()+words+split(activity(),habits(),true)
@@ -412,6 +415,7 @@ function render(){
   }
   if(!html||tab==='Voice'&&content())html=panel(tab+' activity',empty('These records cannot be matched to the selected chat or message filters.')+'<button class="outline" id="removeScope">Keep only date and time filters</button>')
   $('#output').innerHTML=html
+  similarityPanel.bind(filter)
   if($('#conversation-list'))bindConversations()
   if($('#removeScope'))$('#removeScope').onclick=()=>{
     const {start,end,min,max,week}=filter

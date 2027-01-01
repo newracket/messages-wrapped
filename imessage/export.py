@@ -5,12 +5,14 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 import gzip
 import json
+import math
 import os
 from pathlib import Path
 import plistlib
 import re
 import sqlite3
 import sys
+import tempfile
 from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent
@@ -186,15 +188,95 @@ def build(db, contacts, out):
     print(f'{len(chats)} conversations, {sum(map(len,byyear.values()))} messages and reactions. {meta["matched"]} contact handles matched.')
 
 
+def build_calls(db, contacts, out):
+    fields = {row[1].upper() for row in db.execute('PRAGMA table_info(ZCALLRECORD)')}
+    required = {'ZDATE', 'ZDURATION', 'ZORIGINATED', 'ZANSWERED'}
+    if not required <= fields:
+        raise ValueError('Choose the CallHistory.storedata database.')
+    optional = ['ZCALLTYPE', 'ZSERVICE_PROVIDER', 'ZCALL_CATEGORY', 'ZADDRESS',
+                'ZPARTICIPANTGROUPUUID', 'ZUNIQUE_ID']
+    columns = ', '.join(f if f in fields else f'NULL AS {f}' for f in optional)
+    where = 'WHERE ZDELETIONDATE IS NULL OR ZDELETIONDATE = 0' if 'ZDELETIONDATE' in fields else ''
+    records = db.execute(f'SELECT ZDATE, ZDURATION, ZORIGINATED, ZANSWERED, {columns}'
+                         f' FROM ZCALLRECORD {where} ORDER BY ZDATE DESC')
+    names = defaultdict(set)
+    for contact in contacts:
+        for handle in contact['handles']:
+            if contact['name'] and normalize(handle):
+                names[normalize(handle)].add(contact['name'])
+
+    seen, people, labels, calls = set(), {}, [], []
+    for date, duration, outgoing, answered, kind, provider, category, address, group, uid in records:
+        if not isinstance(date, (float, int)) or not math.isfinite(date) or date <= 0:
+            continue
+        if uid and uid in seen:
+            continue
+        if uid:
+            seen.add(uid)
+        if kind == 8:
+            service = 'video'
+        elif kind == 16:
+            service = 'audio'
+        elif provider == 'com.apple.FaceTime' or category == 2:
+            service = 'facetime'
+        elif kind == 1 or provider == 'com.apple.Telephony' or category == 1:
+            service = 'phone'
+        else:
+            service = 'other'
+        valid_duration = isinstance(duration, (float, int)) and math.isfinite(duration) and duration > 0
+        seconds = math.floor(duration) if valid_duration else 0
+        direction = {0: 'incoming', 1: 'outgoing'}.get(outgoing, 'unknown')
+        if valid_duration or answered == 1:
+            status = 'answered'
+        elif outgoing == 0 and answered == 0:
+            status = 'missed'
+        elif outgoing == 1 and answered == 0:
+            status = 'unanswered'
+        else:
+            status = 'unknown'
+        handle = normalize(re.sub(r'^(tel|mailto):', '', str(address or ''), flags=re.I))
+        identity = ('group', group) if group else ('person', handle)
+        if identity not in people:
+            people[identity] = len(labels)
+            if group:
+                label = f'Group call {len(labels) + 1}'
+            elif len(names[handle]) == 1:
+                label = next(iter(names[handle]))
+            else:
+                label = f'Caller {len(labels) + 1}' if handle else 'Unknown caller'
+            labels.append(label)
+        calls.append([int(date + EPOCH), seconds, service, direction, status, people[identity]])
+
+    out.mkdir(exist_ok=True, parents=True, mode=0o700)
+    with tempfile.NamedTemporaryFile(dir=out, mode='w', encoding='utf-8', delete=False) as export:
+        temporary = Path(export.name)
+        try:
+            export.write('window.callArchive=')
+            json.dump({'calls': calls, 'labels': labels}, export, separators=(',', ':'))
+            export.write(';')
+            export.close()
+            temporary.replace(out / 'index.js')
+        finally:
+            temporary.unlink(missing_ok=True)
+    print(f'{len(calls)} call records imported.')
+
+
 if __name__=='__main__':
     os.umask(0o077)
     parser=argparse.ArgumentParser()
-    parser.add_argument('database',nargs='?',type=Path,default=ROOT/'import/chat.db' if (ROOT/'import/chat.db').is_file() else Path.home()/'Library/Messages/chat.db')
+    parser.add_argument('database', nargs='?', type=Path)
     parser.add_argument('--contacts-stdin', action='store_true')
-    parser.add_argument('--output',type=Path,default=ROOT/'private')
+    parser.add_argument('--calls', action='store_true')
+    parser.add_argument('--output', type=Path)
     args=parser.parse_args()
+    dashboard = ROOT.parent / 'calls' if args.calls else ROOT
+    filename = 'CallHistory.storedata' if args.calls else 'chat.db'
+    folder = 'Library/Application Support/CallHistoryDB' if args.calls else 'Library/Messages'
+    copied = dashboard / 'import' / filename
+    database = args.database or (copied if copied.is_file() else Path.home() / folder / filename)
     try:
-        with read_db(args.database) as db:
-            build(db,json.load(sys.stdin) if args.contacts_stdin else [],args.output)
+        with read_db(database) as db:
+            exporter = build_calls if args.calls else build
+            exporter(db,json.load(sys.stdin) if args.contacts_stdin else [],args.output or dashboard / 'private')
     except (OSError,sqlite3.Error,ValueError) as error:
         sys.exit('Import unavailable. '+str(error))

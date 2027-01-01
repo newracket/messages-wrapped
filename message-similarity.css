@@ -1,0 +1,20 @@
+.similarity { margin-block: 18px; padding: clamp(16px, 3vw, 26px); }
+.similarity p { color: var(--muted); margin: 10px 0; }
+#similarity-form, .similarity-presets { display: flex; flex-wrap: wrap; gap: 8px; }
+#similarity-form { margin-top: 16px; }
+#similarity-query {
+  flex: 1 1 210px; max-width: 450px; min-height: 40px; padding: 8px 12px;
+  border: 1px solid var(--border); border-radius: 9px; background: var(--bg);
+}
+.similarity-presets { margin-top: 10px; }
+.similarity-presets button {
+  min-height: 34px; padding: 5px 10px; border-radius: 8px; background: var(--soft);
+  color: var(--primary);
+}
+.similarity-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 18px; }
+.similarity-lists ul { list-style: none; padding: 0; margin: 6px 0; }
+.similarity-lists li {
+  display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--border);
+  padding: 7px 0; overflow-wrap: anywhere;
+}
+.similarity details { margin-top: 12px; }
