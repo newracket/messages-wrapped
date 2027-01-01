@@ -236,11 +236,12 @@ function ranking(title,items,description='',symbol='',limit=5){
   const view=items.length>limit?`<button class="text-btn" data-rank="${index}">View all ${icon('right')}</button>`:''
   return panel(title,(description?`<p class="caption">${esc(description)}</p>`:'')+(items.length?'<div class="list">'+rows(items.slice(0,limit))+'</div>':empty('No records in this selection.')),view,'ranking',symbol)
 }
-function contacts(kind,key='m'){
-  const title=kind==='dm'?'Top conversations':'Top group chats'
-  return ranking(title,stats.chats.filter(c=>c.kind===kind&&c[key]).sort((a,b)=>b[key]-a[key]).map(c=>[
-    c.name,num(c[key]),'chat',num(c.sent)+' sent · '+num(c.got)+' received',['chat',c.id]
-  ]),'',kind==='dm'?'Social':'')
+function topConversations(groupOnly=false){
+  const chats=stats.chats.filter(c=>c.m&&(!groupOnly||c.kind==='group'))
+    .sort((a,b)=>b.m-a.m)
+  return ranking(groupOnly?'Top group chats':'Top conversations',chats.map(c=>[
+    c.name,num(c.m),'chat',conversationKinds[c.kind]+' · '+num(c.sent)+' sent · '+num(c.got)+' received',['chat',c.id]
+  ]),'','Social')
 }
 const conversationMetrics={m:'Messages',sent:'Sent',got:'Received',w:'Words',average:'Words / msg',r:'Tapbacks',days:'Active days'}
 const conversationKinds={dm:'Direct',group:'Group chat'}
@@ -355,7 +356,7 @@ function render(){
     ['Messages per active day',t.a?num(t.m/t.a):'—'],
     ['Midnight to 6 AM',pct(s.late,t.m)]
   ])
-  const splitByType=()=>split(contacts('dm'),contacts('group'))
+  const hasBothChatTypes=s.chats.some(c=>c.kind==='dm'&&c.m)&&s.chats.some(c=>c.kind==='group'&&c.m)
   const balance=()=>panel('Who sent what',`<div class="balance"><span style="width:${t.m?100*t.sent/t.m:0}%"></span></div>
     <div class="fact"><span>You</span><b>${num(t.sent)} · ${pct(t.sent,t.m)}</b></div>
     <div class="fact"><span>Others</span><b>${num(t.got)} · ${pct(t.got,t.m)}</b></div>
@@ -364,7 +365,7 @@ function render(){
   let html=''
   if(!t.m&&!t.r)html=panel('No matches',empty('Try a different year, service or conversation.')+'<button id="restore" class="outline">Show all messages</button>')
   else if(tab==='Overview'){
-    html+=total()+split(activity(),contacts(filter.kind==='group'||!s.chats.some(c=>c.kind==='dm'&&c.m)?'group':'dm'),true)
+    html+=total()+split(activity(),topConversations(),true)
     html+=split(balance(),habits())+heat('m')+split(top('Favorite emoji','emojis','',true),top('Tapbacks','reacts','',true))
   }else if(tab==='Messages'){
     html+=cards([['Messages','m',null,'In selection'],['Words','w',null,'In messages'],['Emoji','e',null,'In messages'],['Tapbacks','r',null,'Reactions added']])
@@ -375,7 +376,8 @@ function render(){
     ]),true)
     html+=split(top('Favorite emoji','emojis','',true),top('Tapbacks','reacts','',true))+conversationPanel()+top('Most linked sites','links')
   }else if(tab==='Social'){
-    html+=conversationPanel()+splitByType()+split(balance(),ranking('Most days in touch',s.chats.filter(c=>c.days).sort((a,b)=>b.days-a.days).map(c=>[c.name,c.days+' days','chat',null,['chat',c.id]])))
+    const rankings=hasBothChatTypes?split(topConversations(),topConversations(true)):topConversations()
+    html+=conversationPanel()+rankings+split(balance(),ranking('Most days in touch',s.chats.filter(c=>c.days).sort((a,b)=>b.days-a.days).map(c=>[c.name,c.days+' days','chat',null,['chat',c.id]])))
   }else{
     html+=split(bars('Messages by hour','m',true),bars('Messages by weekday','m',false))+heat('m')
     const gapInfo='Median time between consecutive messages when the sender changes in a direct chat. Includes overnight breaks. A sender change may start a new topic.'
