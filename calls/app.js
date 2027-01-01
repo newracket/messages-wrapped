@@ -17,12 +17,25 @@
   let calls = []
   let page = 0
   let selectedCaller = null
-
-  function escape(value) {
-    return String(value).replace(/[&<>"']/g, char => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    })[char])
+  const tabs = $('tabs')
+  const views = [...document.querySelectorAll('[data-call-view]')]
+  tabs.innerHTML = WrappedUI.tabs(['Overview', 'Activity', 'Call log'])
+  function setTab(label) {
+    WrappedUI.selectTab(tabs, label)
+    for (const view of views) view.hidden = view.dataset.callView !== label
   }
+  setTab('Overview')
+  tabs.addEventListener('click', event => {
+    const button = event.target.closest('[data-tab]')
+    if (button) setTab(button.dataset.tab)
+  })
+  $('call-filter').addEventListener('click', () => {
+    const fields = $('call-filters')
+    fields.hidden = !fields.hidden
+    $('call-filter').setAttribute('aria-expanded', String(!fields.hidden))
+  })
+
+  const escape = WrappedUI.escape
 
   function dateKey(date) {
     return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
@@ -77,9 +90,10 @@
     return calls.filter(call => {
       const serviceMatch = !service || service === call.service ||
         (service === 'any-facetime' && ['audio', 'video', 'facetime'].includes(call.service))
+      const contactIds = [call.person, ...call.participants]
       const contactMatch = selectedCaller === null
-        ? archive.labels[call.person].toLowerCase().includes(query)
-        : selectedCaller === call.person
+        ? contactIds.some(id => archive.labels[id].toLowerCase().includes(query))
+        : contactIds.includes(selectedCaller)
       return (!year || call.day.startsWith(year)) &&
         (!from || call.day >= from) && (!through || call.day <= through) &&
         serviceMatch && (!direction || call.direction === direction) &&
@@ -107,7 +121,8 @@
     const stats = summarize(rows)
     const total = rows.length
     const year = $('year').value
-    $('title').textContent = year ? year + ' Calls' : 'All-time calls'
+    $('title').textContent = year ? year + ' Wrapped' : 'All time Wrapped'
+    $('yearText').textContent = year || 'All years'
     $('selection').textContent = $('from').value && $('through').value && $('from').value > $('through').value
       ? 'The start date must come before the end date.'
       : total ? number.format(total) + ' calls match your filters.' : 'No calls match your filters.'
@@ -116,7 +131,7 @@
       ['Calls', number.format(total)], ['Talk time', time(stats.seconds)], ['Answered', number.format(stats.answered)],
       ['Missed incoming', number.format(stats.missed)], ['Active days', number.format(stats.days.size)],
       ['FaceTime calls', number.format(['audio', 'video', 'facetime'].reduce((sum, key) => sum + (stats.services.get(key)?.count || 0), 0))]
-    ].map(([label, value]) => `<article class="panel call-card"><h2>${label}</h2><strong>${value}</strong></article>`).join('')
+    ].map(([title, value]) => WrappedUI.card({title, value})).join('')
 
     const peakHour = busiest(stats.hours)
     const peakWeekday = busiest(stats.weekdays)
@@ -144,7 +159,9 @@
     page = Math.min(page, Math.max(0, Math.ceil(total / pageSize) - 1))
     const offset = page * pageSize
     $('records').innerHTML = rows.slice(offset, offset + pageSize).map(call => `<div class="call-line">
-      <span><strong>${escape(archive.labels[call.person])}</strong><br><small>${escape(stamp.format(call.date))}</small></span>
+      <span><strong>${escape(archive.labels[call.person])}</strong><br><small>${escape(stamp.format(call.date))}</small>${call.participants.length
+        ? '<br><small>Recorded participants: ' + escape(call.participants.map(id => archive.labels[id]).join(', ')) + '</small>'
+        : ''}</span>
       <small>${escape(serviceNames[call.service] || 'Other')} · ${directionNames[call.direction]} · ${statusNames[call.status]}${call.seconds ? ' · ' + time(call.seconds) : ''}</small>
     </div>`).join('') || '<p>No matching calls.</p>'
     $('page').textContent = total ? `${offset + 1}–${Math.min(total, offset + pageSize)} of ${number.format(total)}` : '0 calls'
@@ -154,9 +171,9 @@
 
   function start(data) {
     archive = data
-    calls = archive.calls.map(([timestamp, seconds, service, direction, status, person]) => {
+    calls = archive.calls.map(([timestamp, seconds, service, direction, status, person, participants = []]) => {
       const date = new Date(timestamp * 1000)
-      return {date, day: dateKey(date), seconds, service, direction, status, person}
+      return {date, day: dateKey(date), seconds, service, direction, status, person, participants}
     }).sort((a, b) => b.date - a.date)
     const years = [...new Set(calls.map(call => call.day.slice(0, 4)))].sort().reverse()
     $('year').replaceChildren(new Option('All years', ''), ...years.map(year => new Option(year, year)))
@@ -205,12 +222,28 @@
       const incoming = index % 3 !== 0
       const answered = index % 7 !== 0
       return [date / 1000, answered ? 60 + (index * 71) % 4900 : 0, types[person],
-        incoming ? 'incoming' : 'outgoing', answered ? 'answered' : incoming ? 'missed' : 'unanswered', person]
+        incoming ? 'incoming' : 'outgoing', answered ? 'answered' : incoming ? 'missed' : 'unanswered', person,
+        person === 3 ? [0, 1, 2] : []]
     })
     $('demo').hidden = false
     $('preview').hidden = true
     start({calls: rows, labels})
   })
-  if (archive) start(archive)
-  else $('preview').hidden = false
+  if (archive) {
+    start(archive)
+    const setup = $('import')
+    const toggle = $('import-toggle')
+    function setImportOpen(open) {
+      setup.hidden = !open
+      toggle.setAttribute('aria-expanded', String(open))
+      toggle.textContent = open ? 'Hide import guide' : 'Update history'
+    }
+    setImportOpen(false)
+    toggle.addEventListener('click', event => {
+      event.preventDefault()
+      const open = setup.hidden
+      setImportOpen(open)
+      if (open) setup.scrollIntoView({block: 'nearest'})
+    })
+  } else $('preview').hidden = false
 })()

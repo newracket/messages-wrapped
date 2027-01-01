@@ -5,7 +5,7 @@ On macOS, run `bash make-app.sh` from this directory to build **Import Messages.
 ## Setup
 
 1. If your Desktop syncs with iCloud or another cloud service, move the entire `imessage` folder to a local-only location first. Keep the app next to the site.
-2. Click **Import from Mac** on the site and approve opening the app. If the browser blocks it, double-click **Import Messages.app** in Finder. In the app, select **iMessage** and click **Continue to Import**. If prompted, click **Go to Messages folder**, then **Select**. You can also select `chat.db` directly.
+2. Click **Import from Mac** on the site and approve opening the app. If the browser blocks it, double-click **Import Messages.app** in Finder. In the app, click **Continue to Import**. If prompted, click **Go to Messages folder**, then **Select**. You can also select `chat.db` directly.
 3. Choose **Use Contacts** to request access to your address book for matching. **Skip Contacts** uses masked labels for individual addresses. Group titles, names in messages, links and other content may still identify people.
 4. The importer opens the site after a successful import. To see newer messages, run it again. No background syncing occurs.
 

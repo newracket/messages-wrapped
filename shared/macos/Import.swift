@@ -7,23 +7,25 @@ let app = NSApplication.shared
 app.setActivationPolicy(.regular)
 let fm = FileManager.default
 let root = Bundle.main.bundleURL.deletingLastPathComponent()
-enum RecapSource {
-    case messages, calls
+struct RecapSource {
+    let label: String
+    let filename: String
+    let folderPath: String
 
-    var label: String { self == .calls ? "Calls & FaceTime" : "iMessage" }
-    var filename: String { self == .calls ? "CallHistory.storedata" : "chat.db" }
-    var folderPath: String {
-        self == .calls ? "Library/Application Support/CallHistoryDB" : "Library/Messages"
-    }
     var liveFolder: URL { fm.homeDirectoryForCurrentUser.appendingPathComponent(folderPath) }
-    var dashboard: URL {
-        self == .calls ? root.deletingLastPathComponent().appendingPathComponent("calls") : root
-    }
+    var dashboard: URL { root }
     var database: URL {
         let copy = dashboard.appendingPathComponent("import").appendingPathComponent(filename)
         return fm.fileExists(atPath: copy.path) ? copy : liveFolder.appendingPathComponent(filename)
     }
 }
+
+let settings = Bundle.main.infoDictionary ?? [:]
+let source = RecapSource(
+    label: settings["RecapLabel"] as? String ?? "iMessage",
+    filename: settings["DatabaseFilename"] as? String ?? "chat.db",
+    folderPath: settings["DatabaseFolder"] as? String ?? "Library/Messages"
+)
 
 let python = ["/Library/Frameworks/Python.framework/Versions/3.12/bin/python3","/opt/homebrew/bin/python3","/usr/local/bin/python3","/usr/bin/python3"].first { fm.isExecutableFile(atPath:$0) }
 
@@ -143,7 +145,6 @@ func run(_ source: RecapSource, _ db:URL, _ data:Data) {
         let process=Process(), input=Pipe(), output=Pipe()
         process.executableURL=URL(fileURLWithPath:python)
         process.arguments=["-I",script.path,snapshot.path,"--output",source.dashboard.appendingPathComponent("private").path,"--contacts-stdin"]
-        if source == .calls { process.arguments?.append("--calls") }
         process.standardInput=input
         process.standardOutput=output
         process.standardError=output
@@ -182,7 +183,7 @@ func begin(_ source: RecapSource, forcePicker: Bool = false){
         else { app.terminate(nil) }
         return
     }
-    let option=ask("Build \(source.label) recap?", "Read \(db.path) in read-only mode. This creates an unencrypted recap in the dashboard’s local private folder. If your Desktop syncs to iCloud, move this folder to a local-only location first.\n\nUse Contacts to match names, or continue with masked numbers and emails.",["Use Contacts","Skip Contacts","Cancel"])
+    let option=ask("Build \(source.label) recap?", "Read \(db.path) in read-only mode. This creates an unencrypted recap in the dashboard’s local private folder. If your Desktop syncs to iCloud, move this folder to a local-only location first.\n\nUse Contacts to match names, or continue with private caller or chat labels.",["Use Contacts","Skip Contacts","Cancel"])
     if option==2 {app.terminate(nil);return}
     let empty=Data("[]".utf8)
     if option==1 {run(source, db,empty);return}
@@ -190,7 +191,7 @@ func begin(_ source: RecapSource, forcePicker: Bool = false){
     store.requestAccess(for:.contacts) { allowed, _ in
         let data = allowed ? try? contacts(store) : nil
         DispatchQueue.main.async {
-            if data==nil && ask("Contacts unavailable","You can continue with masked numbers and emails, or review Contacts access in System Settings and reopen the importer.",["Continue","Cancel"])==1 {app.terminate(nil);return}
+            if data==nil && ask("Contacts unavailable","You can continue with private labels, or review Contacts access in System Settings and reopen the importer.",["Continue","Cancel"])==1 {app.terminate(nil);return}
             run(source, db,data ?? empty)
         }
     }
@@ -199,31 +200,25 @@ class LaunchDelegate:NSObject, NSApplicationDelegate {
     private var window: NSWindow?
     private var importButton: NSButton?
     private var status: NSTextField?
-    private var source: RecapSource = .messages
-    private var picker: NSPopUpButton?
 
     func applicationDidFinishLaunching(_ notification:Notification) {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 480, height: 250),
+            contentRect: NSRect(x: 0, y: 0, width: 480, height: 205),
             styleMask: [.titled, .closable, .miniaturizable],
             backing: .buffered, defer: false
         )
-        window.title = "Import Messages"
+        window.title = Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "Import history"
         window.isReleasedWhenClosed = false
         window.center()
 
-        let heading = NSTextField(labelWithString: "Build your recap")
+        let heading = NSTextField(labelWithString: "Build your \(source.label) recap")
         heading.font = .systemFont(ofSize: 22, weight: .semibold)
         let status = NSTextField(wrappingLabelWithString:
-            "Choose the history you want to import. Your recap is saved on this Mac.")
+            "Import the history available on this Mac. Your recap is saved locally.")
         let button = NSButton(title: "Continue to Import", target: self, action: #selector(startImport))
         button.bezelStyle = .rounded
         button.keyEquivalent = "\r"
-        let picker = NSPopUpButton()
-        picker.addItems(withTitles: ["iMessage", "Calls & FaceTime"])
-        picker.setAccessibilityLabel("History to import")
-        picker.selectItem(at: source == .calls ? 1 : 0)
-        let stack = NSStackView(views: [heading, status, picker, button])
+        let stack = NSStackView(views: [heading, status, button])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 16
@@ -240,7 +235,6 @@ class LaunchDelegate:NSObject, NSApplicationDelegate {
         self.window = window
         self.importButton = button
         self.status = status
-        self.picker = picker
         showWindow()
     }
 
@@ -251,10 +245,8 @@ class LaunchDelegate:NSObject, NSApplicationDelegate {
 
     @objc private func startImport() {
         importButton?.isEnabled = false
-        let selected: RecapSource = picker?.indexOfSelectedItem == 1 ? .calls : .messages
-        picker?.isEnabled = false
-        status?.stringValue = "Opening your \(selected.label) history. Check for a macOS prompt."
-        DispatchQueue.main.async { begin(selected) }
+        status?.stringValue = "Opening your \(source.label) history. Check for a macOS prompt."
+        DispatchQueue.main.async { begin(source) }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -267,11 +259,6 @@ class LaunchDelegate:NSObject, NSApplicationDelegate {
     }
 
     func application(_ application:NSApplication, open urls:[URL]) {
-        if importButton?.isEnabled != false,
-           let url = urls.first, url.scheme == "imessage-wrapped" {
-            source = url.host == "calls" ? .calls : .messages
-            picker?.selectItem(at: source == .calls ? 1 : 0)
-        }
         showWindow()
     }
 }

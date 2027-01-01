@@ -139,7 +139,7 @@ function chips(){
   }
 }
 const tabs=['Overview','Messages','Social','Rhythm']
-$('#tabs').innerHTML=tabs.map(t=>`<button data-tab="${t}">${icon(t)}${t}</button>`).join('')
+$('#tabs').innerHTML=WrappedUI.tabs(tabs,icon)
 function setTab(t){
   tab=t;metric='m';interval='auto'
   render()
@@ -180,10 +180,10 @@ function cards(items){
   return '<div class="cards">'+items.map(([title,key,override,detail],i)=>{
     const value=override??stats.totals[key],p=stats.prev?.[key],delta=p?Math.round((value-p)*100/p):null
     const comparison=delta!==null&&override==null?`<span class="delta ${delta<0?'negative':''}">${delta?icon(delta>0?'up':'fall'):''}${Math.abs(delta)}%</span> vs ${+year-1}`:detail
-    return `<article class="card" style="--accent:${colors[i]}"><div class="stat-title">${sprite(i)}${title}</div><strong>${num(value)}</strong><div class="detail">${comparison||labels[key]}</div>${spark(key,i)}</article>`
+    return WrappedUI.card({title,value:num(value),detail:comparison||labels[key],icon:sprite(i),accent:colors[i],chart:spark(key,i)})
   }).join('')+'</div>'
 }
-const panel=(title,body,action='',cls='',symbol='')=>`<section class="panel ${cls}"><div class="panel-head"><h2>${symbol?icon(symbol):''}${title}</h2>${action}</div>${body}</section>`
+const panel=(title,body,action='',cls='',symbol='')=>WrappedUI.panel(title,body,{actions:action,className:cls,icon:symbol?icon(symbol):''})
 const select=(id,items,sel)=>`<label class="select small"><select aria-label="${id}" id="${id}">${items.map(([v,t])=>opt(v,t,sel)).join('')}</select>${icon('down')}</label>`
 const tip=(s)=>`data-tip="${esc(s)}"`
 const empty=s=>`<div class="empty">${esc(s)}</div>`
@@ -338,7 +338,7 @@ function heat(key){
   }).join('')
   return panel(years?'30-day activity':'Daily activity',`<div class="heat" style="--columns:${Math.ceil((cells.length+(years?0:(start+4)%7))/7)}">${years?'':'<span></span>'.repeat((start+4)%7)}${blocks}</div>`,`<span class="caption">${labels[key]} · ${format(start*D,true)} – ${format(filter.end*D,true)}</span>`,'calendar')
 }
-const split=(a,b,wide=false)=>`<div class="split ${wide?'wide':''}">${a}${b}</div>`
+const split=WrappedUI.split
 function gap(secs){
   if(secs===null)return '—'
   if(secs<60)return num(secs)+' sec'
@@ -349,7 +349,7 @@ function gap(secs){
 function render(){
   const s=stats,t=s.totals
   ranks=[]
-  $$('[data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===tab?'page':'false'))
+  WrappedUI.selectTab($('#tabs'),tab)
   const total=()=>cards([['Messages sent','sent',null,'From you'],['Received','got',null,'To you'],['Words','w',null,'In messages'],['Active days','a',null,'With messages']])
   const habits=()=>facts('Conversation habits',[
     ['Longest streak',s.streak.n?num(s.streak.n)+' days':'—'],

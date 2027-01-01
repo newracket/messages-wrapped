@@ -6,12 +6,14 @@
 <meta name="theme-color" content="#0e0e17">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' file: data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; style-src 'self' file: 'unsafe-inline'; worker-src blob:">
 <title>iMessage Wrapped</title>
-<link rel="icon" href="assets/mark.svg">
+<link rel="icon" href="../shared/apple-assets/mark.svg">
+<link rel="stylesheet" href="../shared/dashboard.css">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="../dashboard-switch.css">
-<link rel="stylesheet" href="../message-similarity.css">
-<script defer src="../dashboard-switch.js"></script>
-<script defer src="../message-similarity.js"></script>
+<link rel="stylesheet" href="../shared/dashboard-switch.css">
+<link rel="stylesheet" href="../shared/message-similarity.css">
+<script defer src="../shared/dashboard-switch.js"></script>
+<script defer src="../shared/components.js"></script>
+<script defer src="../shared/message-similarity.js"></script>
 <script defer src="private/index.js"></script>
 <script defer src="assets/sky.js"></script>
 <script defer src="stats.js"></script>
@@ -19,11 +21,11 @@
 </head>
 <body>
 <header><div class="wrap">
-  <div class="brand"><img src="assets/mark.svg" alt=""><span class="brand-name">Wrapped</span>
+  <div class="brand"><img src="../shared/apple-assets/mark.svg" alt=""><span class="brand-name">Wrapped</span>
     <details class="dashboard-switch">
       <summary aria-label="Switch dashboard, currently iMessage">iMessage</summary>
       <div class="dashboard-options">
-        <a href="../index.html?from=imessage">Discord</a>
+        <a href="../discord/index.html?from=imessage">Discord</a>
         <a href="index.html" aria-current="page">iMessage</a>
         <a href="../calls/index.html?from=imessage">Calls &amp; FaceTime</a>
       </div>
@@ -34,11 +36,11 @@
   </div>
 </div></header>
 <main class="wrap">
-  <a class="dashboard-back" href="../index.html" data-back-from="discord" data-back-default>← Back to Discord</a>
+  <a class="dashboard-back" href="../discord/index.html" data-back-from="discord" data-back-default>← Back to Discord</a>
   <a class="dashboard-back" href="../calls/index.html" data-back-from="calls" hidden>← Back to Calls &amp; FaceTime</a>
   <div id="demo" hidden>Sample conversations · No personal data loaded <button id="exitDemo">Exit demo</button></div>
   <section class="hero">
-    <div class="eyebrow"><span class="spark">✦</span> YEAR IN REVIEW</div>
+    <div class="eyebrow"><span class="spark">✦</span> IMESSAGE</div>
     <h1 id="title">Wrapped</h1>
     <div class="hero-actions">
       <button class="primary" id="play" disabled><i data-icon="play"></i>Play recap</button>

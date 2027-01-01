@@ -5,7 +5,7 @@ const fs=require('node:fs')
 const zlib=require('node:zlib')
 const context={Blob,Response,DecompressionStream,atob,URL,postMessage:data=>{context.last=data}}
 vm.createContext(context)
-vm.runInContext(fs.readFileSync('message-similarity.js','utf8')+'\n'+fs.readFileSync('stats.js','utf8')+'\nstatsWorker()',context)
+vm.runInContext(fs.readFileSync('../shared/message-similarity.js','utf8')+'\n'+fs.readFileSync('stats.js','utf8')+'\nstatsWorker()',context)
 const send=async data=>{
   await context.onmessage({data})
   if(context.last?.error)throw Error(context.last.error)

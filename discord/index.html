@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e0e17">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file: data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; style-src 'self' file: 'unsafe-inline'; worker-src blob:">
+<title>Discord Wrapped</title>
+<link rel="icon" href="assets/mark.svg">
+<link rel="stylesheet" href="../shared/dashboard.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../shared/dashboard-switch.css">
+<link rel="stylesheet" href="../shared/message-similarity.css">
+<script defer src="../shared/dashboard-switch.js"></script>
+<script defer src="../shared/components.js"></script>
+<script defer src="../shared/message-similarity.js"></script>
+<script defer src="private/index.js"></script>
+<script defer src="assets/sky.js"></script>
+<script defer src="stats.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand"><img src="assets/mark.svg" alt=""><span class="brand-name">Wrapped</span>
+    <details class="dashboard-switch">
+      <summary aria-label="Switch dashboard, currently Discord">Discord</summary>
+      <div class="dashboard-options">
+        <a href="index.html" aria-current="page">Discord</a>
+        <a href="../imessage/index.html?from=discord">iMessage</a>
+        <a href="../calls/index.html?from=discord">Calls &amp; FaceTime</a>
+      </div>
+    </details>
+  </div>
+  <div class="account"><button id="info" aria-label="About the data"><i data-icon="info"></i><span>Data info</span></button>
+    <div class="identity"><div class="avatar"><img src="private/avatar.png" alt=""></div><b id="user"></b></div>
+  </div>
+</div></header>
+<main class="wrap">
+  <a class="dashboard-back" href="../imessage/index.html" data-back-from="imessage" hidden>← Back to iMessage</a>
+  <a class="dashboard-back" href="../calls/index.html" data-back-from="calls" hidden>← Back to Calls &amp; FaceTime</a>
+  <section class="hero">
+    <div class="eyebrow"><span class="spark">✦</span> DISCORD</div>
+    <h1 id="title">Wrapped</h1>
+    <div class="hero-actions">
+      <button class="primary" id="play" disabled><i data-icon="play"></i>Play recap</button>
+      <button id="summary" aria-label="Preview summary card" title="Preview summary card" disabled><i data-icon="image"></i><span>Summary card</span></button>
+    </div>
+  </section>
+  <div class="toolbar">
+    <nav aria-label="Statistics" id="tabs"></nav>
+    <div class="controls">
+      <label class="select year"><i data-icon="calendar"></i><span id="yearText"></span><select id="year" aria-label="Year"></select><i data-icon="down"></i></label>
+      <button class="outline" id="filter"><i data-icon="filter"></i>Filters<span id="badge"></span></button>
+    </div>
+  </div>
+  <div id="chips"></div>
+  <div id="status" role="status">Reading your archive…</div>
+  <div id="output"></div>
+  <footer><span><i data-icon="lock"></i>Local archive · Pacific time</span><span id="coverage"></span></footer>
+</main>
+<dialog id="modal"></dialog>
+<div id="tip" hidden></div>
+</body></html>

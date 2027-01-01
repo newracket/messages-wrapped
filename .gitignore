@@ -8,3 +8,5 @@ calls/import/
 imessage/*.app/
 imessage/*.db*
 imessage/*.vcf
+
+calls/*.app/

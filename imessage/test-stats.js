@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),zlib=require('node:zlib')
 const cx=vm.createContext({Blob,URL,Response,DecompressionStream,atob,postMessage:d=>cx.last=d})
-vm.runInContext(fs.readFileSync('../message-similarity.js','utf8')+'\n'+fs.readFileSync('stats.js','utf8')+'\nstatsWorker()',cx)
+vm.runInContext(fs.readFileSync('../shared/message-similarity.js','utf8')+'\n'+fs.readFileSync('stats.js','utf8')+'\nstatsWorker()',cx)
 async function send(data){
   await cx.onmessage({data})
   if(cx.last?.error)throw Error(cx.last.error)

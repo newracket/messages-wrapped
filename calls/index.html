@@ -6,49 +6,50 @@
 <meta name="theme-color" content="#0b101c">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' file: data:; connect-src 'none'; object-src 'none'; base-uri 'none'; style-src 'self' file: 'unsafe-inline'">
 <title>Calls &amp; FaceTime Wrapped</title>
-<link rel="icon" href="../imessage/assets/mark.svg">
-<link rel="stylesheet" href="../imessage/style.css">
-<link rel="stylesheet" href="../dashboard-switch.css">
+<link rel="icon" href="../shared/apple-assets/mark.svg">
+<link rel="stylesheet" href="../shared/dashboard-switch.css">
+<link rel="stylesheet" href="../shared/dashboard.css">
 <link rel="stylesheet" href="style.css">
-<script defer src="../dashboard-switch.js"></script>
+<script defer src="../shared/dashboard-switch.js"></script>
+<script defer src="../shared/components.js"></script>
 <script defer src="private/index.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
 <header><div class="wrap">
-  <div class="brand"><img src="../imessage/assets/mark.svg" alt=""><span class="brand-name">Wrapped</span>
+  <div class="brand"><img src="../shared/apple-assets/mark.svg" alt=""><span class="brand-name">Wrapped</span>
     <details class="dashboard-switch">
       <summary aria-label="Switch dashboard, currently Calls and FaceTime">Calls &amp; FaceTime</summary>
       <div class="dashboard-options">
-        <a href="../index.html?from=calls">Discord</a>
+        <a href="../discord/index.html?from=calls">Discord</a>
         <a href="../imessage/index.html?from=calls">iMessage</a>
         <a href="index.html" aria-current="page">Calls &amp; FaceTime</a>
       </div>
     </details>
   </div>
-  <div class="account"><a class="text-btn" href="#import">Import guide</a></div>
+  <div class="account"><a class="text-btn" id="import-toggle" href="#import" aria-controls="import" aria-expanded="true">Import guide</a></div>
 </div></header>
 <main class="wrap">
-  <a class="dashboard-back" href="../index.html" data-back-from="discord" data-back-default>← Back to Discord</a>
+  <a class="dashboard-back" href="../discord/index.html" data-back-from="discord" data-back-default>← Back to Discord</a>
   <a class="dashboard-back" href="../imessage/index.html" data-back-from="imessage" hidden>← Back to iMessage</a>
-  <div id="demo" hidden>Fictional call records <button id="exit-demo" type="button">Exit demo</button></div>
+  <div id="demo" class="notice-strip" hidden>Fictional call records <button id="exit-demo" type="button">Exit demo</button></div>
   <section class="hero">
     <div class="eyebrow">CALLS &amp; FACETIME</div>
     <h1 id="title">Call recap</h1>
-    <p id="coverage"></p>
+    <p id="coverage" class="hero-detail"></p>
   </section>
 
   <section id="import" class="panel call-import">
     <h2>Import call history</h2>
-    <p>Open the Mac importer and choose <strong>Calls &amp; FaceTime</strong>, then click <strong>Continue to Import</strong>. The app opens this recap when the import finishes.</p>
+    <p>Open <strong>Import Calls</strong> and click <strong>Continue to Import</strong>. The app opens this recap when the import finishes.</p>
     <div class="call-actions">
-      <a class="primary" href="imessage-wrapped://calls">Open Mac importer</a>
+      <a class="primary" href="calls-wrapped://import">Open Mac importer</a>
       <button id="preview" type="button" hidden>Try sample data</button>
     </div>
     <details>
       <summary>Setup and troubleshooting</summary>
       <ol>
-        <li>If the browser doesn’t open the app, open <strong>Import Messages.app</strong> in Finder inside the <code>imessage</code> folder. From a fresh GitHub download, run <code>bash imessage/make-app.sh</code> first.</li>
+        <li>If the browser doesn’t open the app, open <strong>Import Calls.app</strong> in Finder inside the <code>calls</code> folder. From a fresh GitHub download, run <code>bash calls/make-app.sh</code> first.</li>
         <li>If the Mac shows a picker, select the <strong>CallHistoryDB</strong> folder at <code>~/Library/Application Support/CallHistoryDB</code>. In the picker, press <kbd>⇧⌘G</kbd> to enter that path.</li>
         <li>Choose <strong>Use Contacts</strong> to match names or <strong>Skip Contacts</strong> for numbered callers. Repeat the import to refresh your recap.</li>
       </ol>
@@ -58,8 +59,14 @@
   </section>
 
   <section id="dashboard" hidden aria-label="Call statistics">
-    <div class="panel call-filters">
-      <label>Year<select id="year"></select></label>
+    <div class="toolbar call-toolbar">
+      <nav id="tabs" aria-label="Call statistics"></nav>
+      <div class="controls">
+        <label class="select year"><span id="yearText"></span><select id="year" aria-label="Year"></select></label>
+        <button id="call-filter" class="outline" type="button" aria-controls="call-filters" aria-expanded="false">Filters</button>
+      </div>
+    </div>
+    <div class="panel filter-fields" id="call-filters" hidden>
       <label>From<input id="from" type="date"></label>
       <label>Through<input id="through" type="date"></label>
       <label>Service<select id="service">
@@ -79,17 +86,19 @@
       <button id="reset" type="button">Reset filters</button>
     </div>
     <p id="selection" role="status"></p>
-    <div id="cards" class="call-cards"></div>
-    <div class="call-grid">
-      <section class="panel call-panel"><h2>Call habits</h2><dl id="habits"></dl></section>
-      <section class="panel call-panel"><h2>Where you spent time</h2><div id="services"></div></section>
-      <section class="panel call-panel"><h2>Calls by month</h2><div id="months"></div></section>
-      <section class="panel call-panel"><h2>Top callers</h2>
-        <label>Rank by <select id="rank"><option value="seconds">Talk time</option><option value="count">Call count</option></select></label>
+    <div id="cards" class="cards call-cards" data-call-view="Overview"></div>
+    <div class="split" data-call-view="Overview">
+      <section class="panel call-panel"><div class="panel-head"><h2>Call habits</h2></div><dl id="habits"></dl></section>
+      <section class="panel call-panel"><div class="panel-head"><h2>Top callers</h2>
+        <label>Rank by <select class="field-select" id="rank"><option value="seconds">Talk time</option><option value="count">Call count</option></select></label></div>
         <div id="people"></div>
       </section>
     </div>
-    <section class="panel call-panel"><h2>Call log</h2>
+    <div class="split" data-call-view="Activity" hidden>
+      <section class="panel call-panel"><div class="panel-head"><h2>Calls by month</h2></div><div id="months"></div></section>
+      <section class="panel call-panel"><div class="panel-head"><h2>Where you spent time</h2></div><div id="services"></div></section>
+    </div>
+    <section class="panel call-panel" data-call-view="Call log" hidden><div class="panel-head"><h2>Call log</h2></div>
       <div id="records"></div>
       <div class="call-actions"><button id="prev" type="button">Previous</button><span id="page"></span><button id="next" type="button">Next</button></div>
     </section>
