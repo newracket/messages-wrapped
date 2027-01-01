@@ -25,7 +25,7 @@ This repository contains three static, offline dashboards. `discord/index.html` 
 | Discord archive and charts | `discord/build.py`, `discord/app.js`, `discord/stats.js` |
 | Native Mac picker, read-only snapshot, Contacts, and local export | `shared/macos/`, platform `make-app.sh` scripts and `export.py` modules |
 | iMessage charts and preview | `imessage/setup.js`, `imessage/app.js`, `imessage/stats.js`, `imessage/demo.py` |
-| Shared message similarity | `shared/message-similarity.js`, `shared/message-similarity.css`, and the explicit similarity requests in each messaging worker |
+| Phrase grouping and monthly leaders | `shared/phrase-groups.js`, `shared/monthly-leaders.js`, and each dashboard’s aggregation and navigation hooks |
 | Calls & FaceTime recap | `calls/app.js`, `calls/style.css`; import through `calls/export.py` |
 
 Run the following from the repository root. The checks use fictional records only.
@@ -34,7 +34,8 @@ Run the following from the repository root. The checks use fictional records onl
 (cd discord && node test-stats.js && python3 -m unittest test_chat_hours)
 (cd imessage && node test-stats.js && python3 -m unittest test_import)
 (cd calls && node --check app.js && python3 -m unittest test_import)
-node --check shared/message-similarity.js
+node --check shared/phrase-groups.js
+node --check shared/monthly-leaders.js
 ```
 
 On Mac, also build both apps with `bash imessage/make-app.sh` and `bash calls/make-app.sh` when changing the native importer. For navigation or UI changes, open the local HTML pages and check the dropdown, Back links, and affected filters in a browser. GitHub hosts the source. Each populated recap is run locally.

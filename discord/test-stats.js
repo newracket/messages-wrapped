@@ -5,7 +5,7 @@ const fs=require('node:fs')
 const zlib=require('node:zlib')
 const context={Blob,Response,DecompressionStream,atob,URL,postMessage:data=>{context.last=data}}
 vm.createContext(context)
-vm.runInContext(fs.readFileSync('../shared/message-similarity.js','utf8')+'\n'+fs.readFileSync('stats.js','utf8')+'\nstatsWorker()',context)
+vm.runInContext(['phrase-groups','monthly-leaders'].map(name=>fs.readFileSync('../shared/'+name+'.js','utf8')).join('\n')+'\n'+fs.readFileSync('stats.js','utf8')+'\nstatsWorker()',context)
 const send=async data=>{
   await context.onmessage({data})
   if(context.last?.error)throw Error(context.last.error)
@@ -54,13 +54,13 @@ async function test(){
   const messages=[[t,0,"I'm down!",0],[t+1,1,'count me in',0],[t+2,0,'I am dwn',0],
     [t+3,0,'I am not down',0],[t+4,1,'I am down with the flu',0],[t+5,0,'I am down?',0]]
   await send({year:2024,payload:zlib.gzipSync(JSON.stringify({...data,m:messages})).toString('base64')})
-  const compare=async filter=>(await send({similarity:{query:"I'm down",seq:1},filter:{...base,...filter}})).similarity.result
-  const similar=await compare({})
-  assert.equal(similar.examined,6)
-  assert.equal(similar.matches,3)
-  assert.equal(similar.exact,1)
-  assert.equal(similar.chatCount,2)
-  assert.equal((await compare({kind:'server'})).matches,1)
+  const grouped=await run({})
+  const down=grouped.phrases.find(group=>group.label==="I'm down")
+  assert.equal(down.count,3)
+  assert.equal(down.variantCount,3)
+  assert.equal(grouped.monthlyPeople[0][1],0)
+  assert.equal(grouped.monthlySecondary[0][1],'id')
+  assert.equal((await run({kind:'server'})).phrases.find(group=>group.label==="I'm down").count,1)
   console.log('Worker checks passed')
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

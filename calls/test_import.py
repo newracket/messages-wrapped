@@ -27,11 +27,12 @@ class TestCallImporter(unittest.TestCase):
                     (800000002,0,1,0,1,'nobody@example.com','c',NULL,4,NULL),
                     (800000001,25,0,1,1,'nobody@example.com','d',800000005,5,NULL),
                     (800000000,60,1,1,8,NULL,'group',NULL,6,'group-id'),
-                    (799999999,15,1,1,16,'river@apple.example','alias',NULL,7,NULL);
+                    (799999999,15,1,1,16,'river@apple.example','alias',NULL,7,NULL),
+                    (799999998,35,0,1,8,NULL,'one-participant',NULL,10,'second-group-id');
                 CREATE TABLE ZHANDLE (Z_PK INTEGER PRIMARY KEY, ZVALUE TEXT);
                 INSERT INTO ZHANDLE VALUES (8,'river@apple.example'), (9,'another@example.com');
                 CREATE TABLE Z_7REMOTEPARTICIPANTHANDLES (Z_7REMOTEPARTICIPANTCALLS INTEGER, Z_3REMOTEPARTICIPANTHANDLES INTEGER);
-                INSERT INTO Z_7REMOTEPARTICIPANTHANDLES VALUES (6,8),(6,9);
+                INSERT INTO Z_7REMOTEPARTICIPANTHANDLES VALUES (6,8),(6,9),(10,8);
             """)
             try:
                 with read_db(source) as db:
@@ -48,6 +49,7 @@ class TestCallImporter(unittest.TestCase):
                     [0, 'phone', 'outgoing', 'unanswered', 1, []],
                     [60, 'video', 'outgoing', 'answered', 2, [0, 3]],
                     [15, 'audio', 'outgoing', 'answered', 0, []],
+                    [35, 'video', 'incoming', 'answered', 0, []],
                 ])
             finally:
                 writer.close()

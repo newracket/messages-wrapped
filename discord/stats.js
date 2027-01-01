@@ -22,7 +22,7 @@ function statsWorker() {
     }
     return {n:max,end}
   }
-  function compute(f, summary=false, similarity=null){
+  function compute(f, summary=false){
     const from=f.start*day, until=(f.end+1)*day
     const ids=new Set(f.chats), gids=new Set(f.servers)
     const needle=f.query.trim().toLowerCase()
@@ -32,11 +32,14 @@ function statsWorker() {
       (!f.kind || f.kind===kind) && (!ids.size || ids.has(i)) && (!gids.size || gids.has(gid)))
     const valid=t=>t>=from && t<until && f.week.includes(weekday(t)) &&
       (f.min<=f.max ? hour(t)>=f.min && hour(t)<=f.max : hour(t)>=f.min || hour(t)<=f.max)
+    const phraseGroups = summary ? null : createPhraseCounter()
+    const monthlyPeople = summary ? null : createMonthlyLeaders()
+    const monthlySecondary = summary ? null : createMonthlyLeaders()
     const totals=series()
     const days={}, hours=Array.from({length:24},series), week=Array.from({length:7},series)
     const messages=new Set(), voiceDays=new Set(), gameDays=new Set()
     const servers=new Map(), chats=new Map(), calls=new Map(), games=new Map()
-    const words=new Map(), phrases=new Map(), links=new Map(), emojis=new Map(), reacts=new Map()
+    const words=new Map(), links=new Map(), emojis=new Map(), reacts=new Map()
     let first,last,longest, night=0, caps=0, questions=0, mentions=0, urls=0, chars=0, unknown=0, unnamed=0
     let burst=0, window=[], ptr=0, peakTime=0
     function add(t,k,n=1){
@@ -68,7 +71,6 @@ function statsWorker() {
         const em=text.match(emojiRE)||[]
         if(f.has==='files'&&!files || f.has==='links'&&!/https?:\/\//i.test(text)||
           f.has==='emoji'&&!em.length||f.has==='mentions'&&!/<@[!&]?\d+>/.test(text))continue
-        if(similarity){similarity.add(text,id);continue}
         add(t,'m');messages.add(date(t))
         add(t,'e',em.length)
         if(summary) continue
@@ -101,9 +103,10 @@ function statsWorker() {
         ch.w+=tokens.length
         add(t,'w',tokens.length)
         for(const word of tokens)if(word.length>1&&!stop.has(word)&&!/^\d+$/.test(word))count(words,word)
-        if(tokens.length>=2&&tokens.length<=6&&clean.length<48)count(phrases,clean)
+        phraseGroups.add(text)
+        if(ch.kind==='dm')monthlyPeople.add(t,id)
+        if(ch.kind==='server')monthlySecondary.add(t,ch.gid)
       }
-      if(similarity)continue
       if(!content)for(const [t,id,e] of data.r){
         if(!valid(t)||!eligible[id])continue
         add(t,'r');add(t,'e')
@@ -152,7 +155,6 @@ function statsWorker() {
         }
       }
     }
-    if(similarity)return similarity.result()
     totals.a=messages.size
     if(summary)return totals
     for(const d of messages) days[d].a=1
@@ -160,7 +162,7 @@ function statsWorker() {
     return {totals,days,hours,week,first,last,longest,night,caps,questions,mentions,urls,chars,unknown,unnamed,
       burst,peakTime,streak:streak(messages),voiceDays:voiceDays.size,gameDays:gameDays.size,
       gameStreak:streak(gameDays),voiceStreak:streak(voiceDays),
-      words:rank(words),phrases:rank(phrases),links:rank(links),emojis:rank(emojis),reacts:rank(reacts),
+      words:rank(words),phrases:phraseGroups.result(),monthlyPeople:monthlyPeople.result(),monthlySecondary:monthlySecondary.result(),links:rank(links),emojis:rank(emojis),reacts:rank(reacts),
       chats:entries(chats),servers:entries(servers),calls:[...calls.values()].sort((a,b)=>b.v-a.v),
       games:[...games.values()].map(x=>({...x,days:x.days.size,sessions:x.sessions.size}))}
   }
@@ -172,14 +174,6 @@ function statsWorker() {
         const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
         store.set(data.year,await new Response(stream).json())
         postMessage({ready:data.year})
-      }else if(data.similarity){
-        const {query,seq}=data.similarity
-        try{
-          const result=compute(data.filter,false,createMessageSimilarity(query))
-          postMessage({similarity:{seq,result}})
-        }catch{
-          postMessage({similarity:{seq,result:{error:true}}})
-        }
       }else{
         const stats=compute(data.filter)
         if(data.prev)stats.prev=compute(data.prev,true)

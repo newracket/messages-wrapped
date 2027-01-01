@@ -120,15 +120,15 @@ def build_calls(db, contacts, out):
         else:
             status = 'unknown'
         participants = dict(identify(handle) for handle in members[pk])
-        if group or len(participants) > 1:
-            identity = ('group', group or tuple(sorted(participants, key=str)))
+        if len(participants) > 1 or group and not participants:
+            identity = ('group', tuple(sorted(participants, key=str)) if participants else group)
             identifier = label_id(identity)
             included = [label_id(person, label) for person, label in participants.items()]
         else:
             identity, label = identify(address, stored_name)
-            if participants and (not address or identity[0] != 'contact'):
+            if participants and (group or not address or identity[0] != 'contact'):
                 person, person_label = next(iter(participants.items()))
-                if not address or person[0] == 'contact':
+                if group or not address or person[0] == 'contact':
                     identity, label = person, person_label
             identifier = label_id(identity, label)
             included = []

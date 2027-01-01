@@ -19,15 +19,42 @@
   let selectedCaller = null
   const tabs = $('tabs')
   const views = [...document.querySelectorAll('[data-call-view]')]
-  tabs.innerHTML = WrappedUI.tabs(['Overview', 'Activity', 'Call log'])
+  let tab = 'Overview'
+  let visibleRecords = []
+  const callHistory = createDashboardHistory(previous => {
+    for (const [id, value] of previous.filters) $(id).value = value
+    ;({selectedCaller, page, tab} = previous)
+    setTab(tab)
+    render()
+  })
+  function rememberView() {
+    callHistory.push({filters: filterIds.map(id => [id, $(id).value]), selectedCaller, page, tab})
+  }
+  const leaderChart = createLeaderCharts((_, person, month) => {
+    rememberView()
+    const [year, number] = month.split('-').map(Number)
+    $('year').value = ''
+    $('from').value = month + '-01'
+    $('through').value = dateKey(new Date(year, number, 0, 12))
+    selectedCaller = person
+    $('contact').value = archive.labels[person]
+    page = 0
+    setTab('Call log')
+    render()
+  })
+  tabs.innerHTML = WrappedUI.tabs(['Overview', 'Activity', 'Monthly', 'Direction', 'Call log'])
   function setTab(label) {
+    tab = label
     WrappedUI.selectTab(tabs, label)
     for (const view of views) view.hidden = view.dataset.callView !== label
   }
   setTab('Overview')
   tabs.addEventListener('click', event => {
     const button = event.target.closest('[data-tab]')
-    if (button) setTab(button.dataset.tab)
+    if (!button || button.dataset.tab === tab) return
+    rememberView()
+    setTab(button.dataset.tab)
+    render()
   })
   $('call-filter').addEventListener('click', () => {
     const fields = $('call-filters')
@@ -79,7 +106,7 @@
     return result
   }
 
-  function selectedCalls() {
+  function selectedCalls(ignoreDirection = false) {
     const year = $('year').value
     const from = $('from').value
     const through = $('through').value
@@ -96,7 +123,7 @@
         : contactIds.includes(selectedCaller)
       return (!year || call.day.startsWith(year)) &&
         (!from || call.day >= from) && (!through || call.day <= through) &&
-        serviceMatch && (!direction || call.direction === direction) &&
+        serviceMatch && (ignoreDirection || !direction || call.direction === direction) &&
         (!status || call.status === status) && contactMatch
     })
   }
@@ -118,10 +145,10 @@
 
   function render() {
     const rows = selectedCalls()
+    visibleRecords = rows
     const stats = summarize(rows)
     const total = rows.length
     const year = $('year').value
-    $('title').textContent = year ? year + ' Wrapped' : 'All time Wrapped'
     $('yearText').textContent = year || 'All years'
     $('selection').textContent = $('from').value && $('through').value && $('from').value > $('through').value
       ? 'The start date must come before the end date.'
@@ -158,8 +185,8 @@
 
     page = Math.min(page, Math.max(0, Math.ceil(total / pageSize) - 1))
     const offset = page * pageSize
-    $('records').innerHTML = rows.slice(offset, offset + pageSize).map(call => `<div class="call-line">
-      <span><strong>${escape(archive.labels[call.person])}</strong><br><small>${escape(stamp.format(call.date))}</small>${call.participants.length
+    $('records').innerHTML = rows.slice(offset, offset + pageSize).map((call, index) => `<div class="call-line">
+      <span><button type="button" data-call-detail="${offset + index}">${escape(archive.labels[call.person])}</button><br><small>${escape(stamp.format(call.date))}</small>${call.participants.length
         ? '<br><small>Recorded participants: ' + escape(call.participants.map(id => archive.labels[id]).join(', ')) + '</small>'
         : ''}</span>
       <small>${escape(serviceNames[call.service] || 'Other')} · ${directionNames[call.direction]} · ${statusNames[call.status]}${call.seconds ? ' · ' + time(call.seconds) : ''}</small>
@@ -167,12 +194,57 @@
     $('page').textContent = total ? `${offset + 1}–${Math.min(total, offset + pageSize)} of ${number.format(total)}` : '0 calls'
     $('prev').disabled = page === 0
     $('next').disabled = offset + pageSize >= total
+
+    leaderChart.clear()
+    if (tab === 'Monthly') {
+      const leaders = createMonthlyLeaders()
+      for (const call of rows) {
+        const people = call.participants.length ? call.participants : [call.person]
+        for (const person of people) {
+          if (!archive.labels[person].startsWith('Group call ') && archive.labels[person] !== 'Unknown caller') {
+            leaders.addMonth(call.day.slice(0, 7), person)
+          }
+        }
+      }
+      $('call-monthly').innerHTML = leaderChart.markup('call-people', 'Top person by month',
+        'Call records per person. A call can count for multiple recorded participants.', leaders.result(), id => archive.labels[id], 'person')
+      leaderChart.mount($('call-monthly'))
+    }
+    if (tab === 'Direction') {
+      const comparable = selectedCalls(true)
+      $('call-directions').innerHTML = ['outgoing', 'incoming'].map(direction => {
+        const records = comparable.filter(call => call.direction === direction)
+        const measures = summarize(records)
+        const title = direction === 'outgoing' ? 'Calls you made' : 'Calls you received'
+        const button = `<button type="button" class="outline" data-direction-view="${direction}">View calls</button>`
+        const outcomes = direction === 'outgoing'
+          ? [['Unanswered', records.filter(call => call.status === 'unanswered').length]]
+          : [['Missed', measures.missed]]
+        const content = [['Calls', records.length], ['Talk time', time(measures.seconds)], ['Answered', measures.answered], ...outcomes]
+        return WrappedUI.panel(title, content.map(([label,value]) =>
+          `<div class="call-line"><span>${label}</span><strong>${typeof value === 'number' ? number.format(value) : value}</strong></div>`).join(''), {actions:button})
+      }).join('')
+    }
   }
 
   function start(data) {
-    archive = data
-    calls = archive.calls.map(([timestamp, seconds, service, direction, status, person, participants = []]) => {
+    archive = {labels: [...data.labels]}
+    const rosterIds = new Map()
+    calls = data.calls.map(([timestamp, seconds, service, direction, status, storedPerson, members = []]) => {
       const date = new Date(timestamp * 1000)
+      const participants = [...new Set(members)].filter(id => typeof archive.labels[id] === 'string').sort((a, b) => a - b)
+      let person = storedPerson
+      if (participants.length === 1) {
+        // Older snapshots used Apple's group UUID even for one remote caller.
+        person = participants.pop()
+      } else if (participants.length > 1) {
+        const roster = participants.join(',')
+        if (!rosterIds.has(roster)) {
+          rosterIds.set(roster, archive.labels.length)
+          archive.labels.push(participants.map(id => archive.labels[id]).join(', '))
+        }
+        person = rosterIds.get(roster)
+      }
       return {date, day: dateKey(date), seconds, service, direction, status, person, participants}
     }).sort((a, b) => b.date - a.date)
     const years = [...new Set(calls.map(call => call.day.slice(0, 4)))].sort().reverse()
@@ -197,11 +269,12 @@
   $('people').addEventListener('click', event => {
     const caller = event.target.closest('[data-caller]')
     if (!caller) return
+    rememberView()
     selectedCaller = Number(caller.dataset.caller)
     $('contact').value = archive.labels[selectedCaller]
     page = 0
+    setTab('Call log')
     render()
-    $('contact').focus()
   })
   $('reset').addEventListener('click', () => {
     for (const id of filterIds) $(id).value = ''
@@ -229,21 +302,36 @@
     $('preview').hidden = true
     start({calls: rows, labels})
   })
+  $('call-directions').addEventListener('click', event => {
+    const button = event.target.closest('[data-direction-view]')
+    if (!button) return
+    rememberView()
+    $('direction').value = button.dataset.directionView
+    setTab('Call log')
+    page = 0
+    render()
+  })
+  $('records').addEventListener('click', event => {
+    const button = event.target.closest('[data-call-detail]')
+    if (!button) return
+    const call = visibleRecords[Number(button.dataset.callDetail)]
+    const dialog = $('call-detail')
+    const participants = call.participants.length
+      ? `<h3>Recorded participants</h3><ul>${call.participants.map(id => '<li>'+escape(archive.labels[id])+'</li>').join('')}</ul>`
+      : archive.labels[call.person].startsWith('Group call ') ? '<p>This record has no participant list.</p>' : ''
+    dialog.innerHTML = `<div class="modal-head"><h2>${escape(archive.labels[call.person])}</h2>
+      <button type="button" class="close" aria-label="Back">←</button></div>
+      <div class="prose"><p>${escape(stamp.format(call.date))}</p>
+      <p>${escape(serviceNames[call.service] || 'Other')} · ${directionNames[call.direction]} · ${statusNames[call.status]} · ${time(call.seconds)}</p>${participants}</div>`
+    dialog.querySelector('.close').onclick = () => dialog.close()
+    dialog.showModal()
+  })
+  bindImportGuide({
+    ready: !!archive, kind: 'call', app: 'Import Calls.app', scheme: 'calls-wrapped',
+    folder: '~/Library/Application Support/CallHistoryDB', filename: 'CallHistory.storedata'
+  })
   if (archive) {
+    $('import').hidden = true
     start(archive)
-    const setup = $('import')
-    const toggle = $('import-toggle')
-    function setImportOpen(open) {
-      setup.hidden = !open
-      toggle.setAttribute('aria-expanded', String(open))
-      toggle.textContent = open ? 'Hide import guide' : 'Update history'
-    }
-    setImportOpen(false)
-    toggle.addEventListener('click', event => {
-      event.preventDefault()
-      const open = setup.hidden
-      setImportOpen(open)
-      if (open) setup.scrollIntoView({block: 'nearest'})
-    })
-  } else $('preview').hidden = false
+  }
 })()

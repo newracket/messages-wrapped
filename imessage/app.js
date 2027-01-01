@@ -48,9 +48,8 @@ const bounds=y=>y==='all'?[lo,hi]:[Math.max(lo,day(y+'-01-01')),Math.min(hi,day(
 const defaults=()=>({kind:'',direction:'',chats:[],query:'',has:'',week:range(7),min:0,max:23})
 let year=lastYear, tab='Overview', filter={...defaults(),start:bounds(year)[0],end:bounds(year)[1]}
 let stats, seq=0, metric='m', interval='auto', ranks=[], frames=[], frame=0, timer, paused
-const worker=new Worker(URL.createObjectURL(new Blob([createMessageSimilarity.toString(),'\n('+statsWorker.toString()+')()'],{type:'text/javascript'})))
+const worker=new Worker(URL.createObjectURL(new Blob([createPhraseCounter.toString(),'\n',createMonthlyLeaders.toString(),'\n('+statsWorker.toString()+')()'],{type:'text/javascript'})))
 worker.postMessage({meta:archive})
-const similarityPanel=createSimilarityPanel(worker,archive.channels)
 const jobs={},jobsReady={}
 window.loadYear=(year,payload)=>worker.postMessage({year,payload})
 function load(y){
@@ -71,7 +70,6 @@ function load(y){
 }
 worker.onerror=fail
 worker.onmessage=({data})=>{
-  if(data.similarity){similarityPanel.receive(data.similarity);return}
   if(data.error){console.error(data.error);fail();return}
   if(data.ready){archive.demo?jobsReady[data.ready]():$('#y'+data.ready).ready();return}
   if(data.seq!==seq)return
@@ -99,7 +97,6 @@ function refresh(){
   $('#status').hidden=false
   $('#status').textContent='Reading your archive…'
   const label=year==='all'?'All time':year==='custom'?'Custom':year
-  $('#title').textContent=label+' Wrapped'
   $('#yearText').textContent=label
   $('#year').value=year
   $('#coverage').textContent=format(filter.start*D,true)+' – '+format(filter.end*D,true)
@@ -138,9 +135,31 @@ function chips(){
     refresh()
   }
 }
-const tabs=['Overview','Messages','Social','Rhythm']
-$('#tabs').innerHTML=WrappedUI.tabs(tabs,icon)
+const tabs=['Overview','Messages','Monthly','Social','Rhythm']
+$('#tabs').innerHTML=WrappedUI.tabs(tabs)
+const dashboardHistory=createDashboardHistory(previous=>{
+  ;({tab,metric,interval,year,filter}=previous)
+  if(previous.service!==undefined){service=previous.service;$('#service').value=service}
+  refresh()
+})
+function rememberView(){
+  dashboardHistory.push({tab,metric,interval,year,filter:structuredClone(filter),service})
+}
+const leaderCharts=createLeaderCharts((kind,id,month)=>{
+  rememberView()
+  const [start,end]=monthDayBounds(month)
+  filter.start=Math.max(filter.start,start)
+  filter.end=Math.min(filter.end,end)
+  year='custom'
+  filter.kind=''
+  filter.chats=[id]
+  tab='Messages'
+  metric='m'
+  refresh()
+})
 function setTab(t){
+  if(t===tab)return
+  rememberView()
   tab=t;metric='m';interval='auto'
   render()
 }
@@ -180,7 +199,7 @@ function cards(items){
   return '<div class="cards">'+items.map(([title,key,override,detail],i)=>{
     const value=override??stats.totals[key],p=stats.prev?.[key],delta=p?Math.round((value-p)*100/p):null
     const comparison=delta!==null&&override==null?`<span class="delta ${delta<0?'negative':''}">${delta?icon(delta>0?'up':'fall'):''}${Math.abs(delta)}%</span> vs ${+year-1}`:detail
-    return WrappedUI.card({title,value:num(value),detail:comparison||labels[key],icon:sprite(i),accent:colors[i],chart:spark(key,i)})
+    return WrappedUI.card({title,value:num(value),detail:comparison||labels[key],accent:'#87aef7',chart:spark(key,i)})
   }).join('')+'</div>'
 }
 const panel=(title,body,action='',cls='',symbol='')=>WrappedUI.panel(title,body,{actions:action,className:cls,icon:symbol?icon(symbol):''})
@@ -349,6 +368,7 @@ function gap(secs){
 function render(){
   const s=stats,t=s.totals
   ranks=[]
+  leaderCharts.clear()
   WrappedUI.selectTab($('#tabs'),tab)
   const total=()=>cards([['Messages sent','sent',null,'From you'],['Received','got',null,'To you'],['Words','w',null,'In messages'],['Active days','a',null,'With messages']])
   const habits=()=>facts('Conversation habits',[
@@ -365,19 +385,21 @@ function render(){
     <div class="fact"><span>Direct conversations</span><b>${num(s.chats.filter(c=>c.kind==='dm').length)}</b></div>
     <div class="fact"><span>Group chats</span><b>${num(s.chats.filter(c=>c.kind==='group').length)}</b></div>`)
   let html=''
-  if(!t.m&&!t.r)html=panel('No matches',empty('Try a different year, service or conversation.')+'<button id="restore" class="outline">Show all messages</button>')
+  if(!t.m&&!t.r&&tab!=='Monthly')html=panel('No matches',empty('Try a different year, service or conversation.')+'<button id="restore" class="outline">Show all messages</button>')
   else if(tab==='Overview'){
     html+=total()+split(activity(),topConversations(),true)
     html+=split(balance(),habits())+heat('m')+split(top('Favorite emoji','emojis','',true),top('Tapbacks','reacts','',true))
   }else if(tab==='Messages'){
-    html+=similarityPanel.markup()
     html+=cards([['Messages','m',null,'In selection'],['Words','w',null,'In messages'],['Emoji','e',null,'In messages'],['Tapbacks','r',null,'Reactions added']])
-    html+=split(top('Top words','words','Common filler words excluded'),top('Repeat phrases','phrases','Messages of 2–6 words'))
+    html+=split(phraseGroupsPanel(s.phrases),top('Top words','words','Common filler words excluded'))
     html+=split(activity(),facts('Writing style',[
       ['Words per message',t.m?(t.w/t.m).toFixed(1):'—'],['Questions',num(s.questions)],['ALL CAPS',num(s.caps)],
       ['Inline replies',num(t.reply)],['Attachments',num(t.f)],['Links',num(t.links)]
     ]),true)
     html+=split(top('Favorite emoji','emojis','',true),top('Tapbacks','reacts','',true))+conversationPanel()+top('Most linked sites','links')
+  }else if(tab==='Monthly'){
+    html+=leaderCharts.markup('people','Top person by month','Messages exchanged in direct conversations.',s.monthlyPeople,id=>archive.channels[id][1],'person')
+    html+=leaderCharts.markup('groups','Top group chat by month','Messages exchanged in group conversations.',s.monthlySecondary,id=>archive.channels[id][1],'group')
   }else if(tab==='Social'){
     const rankings=hasBothChatTypes?split(topConversations(),topConversations(true)):topConversations()
     html+=conversationPanel()+rankings+split(balance(),ranking('Most days in touch',s.chats.filter(c=>c.days).sort((a,b)=>b.days-a.days).map(c=>[c.name,c.days+' days','chat',null,['chat',c.id]])))
@@ -397,7 +419,7 @@ function render(){
   $('#play').disabled=$('#summary').disabled=!(t.m||t.r)
   if(s.missing)html+='<p class="notice">'+num(s.missing)+' message rows have no readable text or linked attachment. They count toward message totals only for activity and frequency statistics.</p>'
   $('#output').innerHTML=html
-  similarityPanel.bind(filter)
+  leaderCharts.mount($('#output'))
   if($('#conversation-list'))bindConversations()
   if($('#restore'))$('#restore').onclick=()=>{
     service='';$('#service').value='';year='all';interval='auto'
@@ -408,7 +430,7 @@ function render(){
 }
 function open(title,body,cls=''){
   modal.className=cls
-  modal.innerHTML=`<div class="modal-head"><h2>${esc(title)}</h2><button aria-label="Close" class="close">${icon('x')}</button></div>`+body
+  modal.innerHTML=`<div class="modal-head"><h2>${esc(title)}</h2><button aria-label="Back" class="close">${icon('left')}</button></div>`+body
   $('.close').onclick=()=>modal.close()
   if(!modal.open)modal.showModal()
   modal.scrollTop=0
@@ -496,6 +518,8 @@ document.addEventListener('click',e=>{
     $('#searchList').oninput=e=>$('#allRows').innerHTML=rows(items.filter(([n,,t,s])=>(n+' '+(s||'')).toLowerCase().includes(e.target.value.toLowerCase())))||empty('No matches')
     return
   }
+  if(!['start','hour','weekday','guild','chat'].some(key=>key in d))return
+  rememberView()
   if('start' in d){filter.start=+d.start;filter.end=+d.end;year='custom';interval='auto'}
   else if('hour'in d)filter.min=filter.max=+d.hour
   else if('weekday'in d)filter.week=[+d.weekday]

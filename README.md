@@ -1,6 +1,6 @@
 # Messages Wrapped
 
-Choose **Discord**, **iMessage**, or **Calls & FaceTime** from the dashboard dropdown. Use **Back** to return after switching. Each dashboard is a local HTML page, and you can inspect its results without a server or an account login.
+Choose **Discord**, **iMessage**, or **Calls & FaceTime** from the dashboard dropdown. Use **Back** inside a dashboard to undo a tab change or drill-down. Each dashboard is a local HTML page, and you can inspect its results without a server or an account login.
 
 ## Start here
 
@@ -29,3 +29,10 @@ For a quick preview, open iMessage or Calls & FaceTime and click **Try sample da
 - `shared/` contains the dashboard stylesheet, UI components, navigation, similarity engine and common Mac importer code.
 
 Each generated recap stays in the `private/` directory of its own dashboard. Open the root `index.html` to start at Discord and use the header dropdown to switch.
+
+## Explore the dashboards
+
+- **Messages → Top phrases** in Discord and iMessage groups short sent texts by wording and common replies. Expand a result to see its variants and counts.
+- **Monthly** shows the top person for each month. Discord has a separate top-server chart and iMessage has a separate top-group-chat chart. Click a month’s winner to open its filtered records. Counts and chart units are shown on each panel.
+- **Calls → Direction** compares incoming and outgoing calls. **Call log** opens individual call details and displays recorded group participants.
+- The layout follows [Grafana’s dashboard guidance](https://grafana.com/docs/grafana-cloud/learn-and-build/visualizations/dashboards/build-dashboards/best-practices/). The project ships [Bootstrap Grid](https://getbootstrap.com/docs/5.3/layout/grid/) and [Chart.js](https://www.chartjs.org/docs/latest/getting-started/installation) locally under `shared/vendor/` with their licenses. Browsing the dashboards works offline.

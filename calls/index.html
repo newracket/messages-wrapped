@@ -8,10 +8,15 @@
 <title>Calls &amp; FaceTime Wrapped</title>
 <link rel="icon" href="../shared/apple-assets/mark.svg">
 <link rel="stylesheet" href="../shared/dashboard-switch.css">
+<link rel="stylesheet" href="../shared/vendor/bootstrap-grid.min.css">
 <link rel="stylesheet" href="../shared/dashboard.css">
 <link rel="stylesheet" href="style.css">
 <script defer src="../shared/dashboard-switch.js"></script>
 <script defer src="../shared/components.js"></script>
+<script defer src="../shared/import-guide.js"></script>
+<script defer src="../shared/dashboard-history.js"></script>
+<script defer src="../shared/vendor/chart.umd.min.js"></script>
+<script defer src="../shared/monthly-leaders.js"></script>
 <script defer src="private/index.js"></script>
 <script defer src="app.js"></script>
 </head>
@@ -21,41 +26,25 @@
     <details class="dashboard-switch">
       <summary aria-label="Switch dashboard, currently Calls and FaceTime">Calls &amp; FaceTime</summary>
       <div class="dashboard-options">
-        <a href="../discord/index.html?from=calls">Discord</a>
-        <a href="../imessage/index.html?from=calls">iMessage</a>
+        <a href="../discord/index.html">Discord</a>
+        <a href="../imessage/index.html">iMessage</a>
         <a href="index.html" aria-current="page">Calls &amp; FaceTime</a>
       </div>
     </details>
   </div>
-  <div class="account"><a class="text-btn" id="import-toggle" href="#import" aria-controls="import" aria-expanded="true">Import guide</a></div>
+  <div class="account"><button type="button" data-import-guide="header" class="outline">Import history</button></div>
 </div></header>
 <main class="wrap">
-  <a class="dashboard-back" href="../discord/index.html" data-back-from="discord" data-back-default>← Back to Discord</a>
-  <a class="dashboard-back" href="../imessage/index.html" data-back-from="imessage" hidden>← Back to iMessage</a>
+  <button class="dashboard-back" type="button" data-dashboard-back hidden>← Back</button>
   <div id="demo" class="notice-strip" hidden>Fictional call records <button id="exit-demo" type="button">Exit demo</button></div>
-  <section class="hero">
-    <div class="eyebrow">CALLS &amp; FACETIME</div>
-    <h1 id="title">Call recap</h1>
-    <p id="coverage" class="hero-detail"></p>
+  <section class="page-heading">
+    <div class="heading-text"><h1 id="title">Calls &amp; FaceTime</h1><p id="coverage" class="hero-detail"></p></div>
   </section>
 
-  <section id="import" class="panel call-import">
-    <h2>Import call history</h2>
-    <p>Open <strong>Import Calls</strong> and click <strong>Continue to Import</strong>. The app opens this recap when the import finishes.</p>
-    <div class="call-actions">
-      <a class="primary" href="calls-wrapped://import">Open Mac importer</a>
-      <button id="preview" type="button" hidden>Try sample data</button>
-    </div>
-    <details>
-      <summary>Setup and troubleshooting</summary>
-      <ol>
-        <li>If the browser doesn’t open the app, open <strong>Import Calls.app</strong> in Finder inside the <code>calls</code> folder. From a fresh GitHub download, run <code>bash calls/make-app.sh</code> first.</li>
-        <li>If the Mac shows a picker, select the <strong>CallHistoryDB</strong> folder at <code>~/Library/Application Support/CallHistoryDB</code>. In the picker, press <kbd>⇧⌘G</kbd> to enter that path.</li>
-        <li>Choose <strong>Use Contacts</strong> to match names or <strong>Skip Contacts</strong> for numbered callers. Repeat the import to refresh your recap.</li>
-      </ol>
-      <p>The Mac importer reads the call log locally and saves call details under <code>calls/private</code>. The available dates depend on what your Mac retained or synced. The recap uses your browser’s time zone.</p>
-      <p>See the repository’s setup guide for the manual database copy option.</p>
-    </details>
+  <section id="import" class="panel import-empty">
+    <h2>Import your call history</h2>
+    <p>Load the history available on this Mac to see your statistics.</p>
+    <div class="import-actions"><button type="button" data-import-guide class="primary">Import history</button><button type="button" id="preview" class="outline">Try sample data</button></div>
   </section>
 
   <section id="dashboard" hidden aria-label="Call statistics">
@@ -98,6 +87,11 @@
       <section class="panel call-panel"><div class="panel-head"><h2>Calls by month</h2></div><div id="months"></div></section>
       <section class="panel call-panel"><div class="panel-head"><h2>Where you spent time</h2></div><div id="services"></div></section>
     </div>
+    <div id="call-monthly" data-call-view="Monthly" hidden></div>
+    <div data-call-view="Direction" hidden>
+      <p class="caption">Compare both directions using the other active filters.</p>
+      <div id="call-directions" class="split"></div>
+    </div>
     <section class="panel call-panel" data-call-view="Call log" hidden><div class="panel-head"><h2>Call log</h2></div>
       <div id="records"></div>
       <div class="call-actions"><button id="prev" type="button">Previous</button><span id="page"></span><button id="next" type="button">Next</button></div>
@@ -105,5 +99,7 @@
   </section>
   <footer>Local call history · Browser time zone</footer>
 </main>
+<dialog id="import-guide"></dialog>
+<dialog id="call-detail"></dialog>
 </body>
 </html>

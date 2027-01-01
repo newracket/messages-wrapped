@@ -271,3 +271,98 @@ h1{font-size:10.5vw;margin:6px 0 12px}
 }
 .notice-strip { display: flex; justify-content: space-between; align-items: center; gap: 12px;
   padding: 12px 16px; margin: 14px 0; border: 1px solid var(--border); border-radius: 12px; background: var(--soft); }
+
+/* Analytics shell shared by Discord, iMessage and Calls. */
+:root {
+  --bg: #101722;
+  --card: #161f2d;
+  --border: #2b394d;
+  --muted: #a7b5ca;
+  --primary: #94baff;
+  --soft: #202d40;
+  color: #edf3fd;
+}
+header { background: #131d2b; }
+header .wrap { gap: 12px; }
+main.wrap { padding-block: 20px 0; }
+.wrap { width: min(calc(100% - 40px), 1248px); }
+.brand-name { color: #edf3fd !important; font-size: 17px; letter-spacing: -.3px; }
+.brand img { width: 27px; margin-inline-end: 5px; }
+.page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 0 18px;
+  min-width: 0;
+}
+.page-heading h1 {
+  color: #edf3fd;
+  font: 750 clamp(26px, 4vw, 40px)/1.15 DM, system-ui, sans-serif;
+  letter-spacing: -.045em;
+  text-shadow: none;
+  margin: 0;
+}
+.page-heading .hero-detail { color: var(--muted); font-size: 13px; }
+.page-heading #play { background: var(--soft); box-shadow: none; color: #edf3fd; }
+.page-heading #play:hover { background: #2a3c54; }
+.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #94baff;
+  color: #121f35;
+  text-decoration: none;
+}
+.primary:hover { background: #b3ceff; color: #121f35; }
+.panel, .card, dialog { border-radius: 12px; }
+.card strong { font-size: clamp(23px, 3vw, 35px); }
+.toolbar { gap: 12px; }
+.toolbar nav { min-width: 0; overflow-x: auto; scrollbar-width: thin; }
+.toolbar nav button { flex: 0 0 auto; height: 48px; }
+.toolbar nav button[aria-current=page]:after { bottom: 0; height: 2px; }
+button.dashboard-back {
+  color: var(--primary);
+  margin: 0 0 12px;
+  min-height: 32px;
+  text-decoration: none;
+  justify-content: flex-start;
+}
+.import-empty p { color: var(--muted); line-height: 1.55; margin: 10px 0; }
+.import-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.phrase-row { border-top: 1px solid var(--border); padding-block: 8px; }
+.phrase-row summary, .phrase-row li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; overflow-wrap: anywhere; }
+.phrase-row summary { cursor: pointer; }
+.phrase-row summary span::before { content: "▸"; color: var(--primary); margin-right: 8px; }
+.phrase-row[open] summary span::before { content: "▾"; }
+.phrase-row small { color: var(--muted); font-size: 12px; margin-left: 5px; }
+.phrase-row ul { margin: 6px 0; padding-left: 20px; color: var(--muted); }
+.phrase-row li { padding: 3px 0; }
+.phrase-more { margin-top: 10px; color: var(--primary); }
+.leader-layout { align-items: start; }
+.leader-canvas { height: clamp(210px, 38vw, 345px); position: relative; }
+.leader-list { list-style: none; margin: 0; padding: 0; }
+.leader-list li { border-bottom: 1px solid var(--border); }
+.leader-list button {
+  width: 100%; min-height: 38px; text-align: left; display: grid;
+  grid-template-columns: minmax(67px, auto) minmax(0, 1fr) auto; padding: 5px 2px; gap: 8px;
+}
+.leader-list span { color: var(--muted); font-size: 12px; }
+.leader-list strong { overflow-wrap: anywhere; }
+.leader-list b { font-variant-numeric: tabular-nums; }
+.leader-page { display: flex; gap: 16px; align-items: center; margin-top: 12px; }
+@media (max-width: 650px) {
+  .wrap { width: calc(100% - 24px); }
+  main.wrap { padding-top: 13px; }
+  .page-heading { margin-bottom: 14px; }
+  .page-heading .hero-actions { flex-wrap: wrap; }
+  .toolbar { gap: 7px; }
+  .toolbar nav { max-width: 100%; }
+  .account .outline { padding-inline: 7px; min-height: 35px; font-size: 12px; }
+  .leader-list button { grid-template-columns: minmax(61px, auto) minmax(0, 1fr) auto; }
+}
+.page-heading h1 { max-width: none; }
+.page-heading .hero-detail:not(:empty) { margin-top: 4px; }
+.dashboard-switch { padding: 0; border-top: 0; }
+.leader-canvas { height: var(--chart-height, 280px); }

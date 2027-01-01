@@ -54,21 +54,6 @@
   color: var(--primary);
 }
 
-.dashboard-back:not([hidden]) {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  margin-top: 10px;
-  font-size: 14px;
-  font-weight: 700;
-  text-underline-offset: 3px;
-}
-
-.dashboard-back:not([hidden]) + .hero,
-.dashboard-back + #demo[hidden] + .hero {
-  margin-top: 8px;
-}
-
 @media (max-width: 410px) {
   .brand .brand-name { display: none; }
   .dashboard-switch { margin-inline-start: 0; }

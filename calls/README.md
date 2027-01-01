@@ -25,6 +25,12 @@ python3 calls/export.py calls/import/CallHistory.storedata --output calls/privat
 
 If Finder cannot read the folder, check that the Mac shows the desired calls in Phone or FaceTime and that macOS permits the importer to read the selected folder. An imported log can be empty, and history unavailable on that Mac cannot appear in the recap.
 
+## Viewing callers and direction
+
+- **Monthly** counts each person named in a call record once per call. A group record can count toward more than one person.
+- **Direction** compares outgoing and incoming calls side by side using the other filters. **View calls** opens the relevant log.
+- **Call log** shows the names of recorded group participants and lets you open the individual record. A record with just one remote participant is listed under that person, including when an older snapshot called it a group. A stored roster can include invitees and does not prove who joined.
+
 ## What the numbers mean
 
 | Metric or control | Meaning |

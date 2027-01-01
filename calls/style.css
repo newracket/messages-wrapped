@@ -1,8 +1,4 @@
-.call-import, .call-panel, .call-filters { padding: clamp(16px, 3vw, 28px); }
-.call-import p, .call-import li { color: var(--muted); line-height: 1.55; }
-.call-import p, .call-import details, .call-actions { margin-top: 12px; }
 .call-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
-.call-actions a { display: inline-flex; align-items: center; color: #18132e; background: var(--primary); text-decoration: none; }
 #rank { width: auto; }
 .call-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media(max-width:650px) { .call-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
