@@ -11,6 +11,7 @@
   const hourName = new Intl.DateTimeFormat(undefined, {hour: 'numeric'})
   const weekdayName = new Intl.DateTimeFormat(undefined, {weekday: 'long'})
   const number = new Intl.NumberFormat()
+  const callCount = count => number.format(count) + (count === 1 ? ' call' : ' calls')
   const filterIds = ['year', 'from', 'through', 'service', 'direction', 'call-status', 'contact']
   const pageSize = 20
   let archive = window.callArchive
@@ -33,9 +34,13 @@
   const leaderChart = createLeaderCharts((_, person, month) => {
     rememberView()
     const [year, number] = month.split('-').map(Number)
+    const monthStart = month + '-01'
+    const monthEnd = dateKey(new Date(year, number, 0, 12))
+    const currentStart = $('from').value
+    const currentEnd = $('through').value
     $('year').value = ''
-    $('from').value = month + '-01'
-    $('through').value = dateKey(new Date(year, number, 0, 12))
+    $('from').value = currentStart && currentStart > monthStart ? currentStart : monthStart
+    $('through').value = currentEnd && currentEnd < monthEnd ? currentEnd : monthEnd
     selectedCaller = person
     $('contact').value = archive.labels[person]
     page = 0
@@ -143,16 +148,35 @@
     }).join('')
   }
 
+  function renderFilterChips() {
+    const fields = [
+      ['from','From'], ['through','Through'], ['service','Service'], ['direction','Direction'],
+      ['call-status','Status'], ['contact','Caller']
+    ]
+    const active = fields.filter(([id]) => $(id).value)
+    $('call-filter-count').hidden = !active.length
+    $('call-filter-count').textContent = active.length
+    $('call-chips').innerHTML = active.map(([id,label]) => {
+      const element = $(id)
+      const value = element.selectedOptions?.[0]?.textContent || element.value
+      const ignored = tab === 'Direction' && id === 'direction'
+      return `<button class="btn btn-outline-secondary" type="button" aria-label="Clear ${label.toLowerCase()} filter" data-clear-scope="${id}">${label}: ${escape(value)}${ignored ? ' (log only)' : ''}<span aria-hidden="true">×</span></button>`
+    }).join('')
+  }
+
   function render() {
     const rows = selectedCalls()
     visibleRecords = rows
     const stats = summarize(rows)
     const total = rows.length
+    renderFilterChips()
     const year = $('year').value
     $('yearText').textContent = year || 'All years'
     $('selection').textContent = $('from').value && $('through').value && $('from').value > $('through').value
       ? 'The start date must come before the end date.'
-      : total ? number.format(total) + ' calls match your filters.' : 'No calls match your filters.'
+      : tab === 'Direction' ? callCount(selectedCalls(true).length) + ' in the comparison.'
+      : total ? callCount(total) + (total===1?' matches':' match') + ' your filters.'
+      : 'No calls match your filters.'
 
     $('cards').innerHTML = [
       ['Calls', number.format(total)], ['Talk time', time(stats.seconds)], ['Answered', number.format(stats.answered)],
@@ -166,7 +190,7 @@
     $('habits').innerHTML = [
       ['Longest call', stats.longest ? time(stats.longest.seconds) + ' · ' + archive.labels[stats.longest.person] : '—'],
       ['Average answered call', stats.answered ? time(Math.round(stats.seconds / stats.answered)) : '—'],
-      ['Busiest date', peakDay ? peakDay + ' · ' + number.format(stats.days.get(peakDay).count) + ' calls' : '—'],
+      ['Busiest date', peakDay ? peakDay + ' · ' + callCount(stats.days.get(peakDay).count) : '—'],
       ['Peak weekday', peakWeekday === undefined ? '—' : weekdayName.format(new Date(2025, 0, 5 + peakWeekday))],
       ['Peak hour', peakHour === undefined ? '—' : hourName.format(new Date(2025, 0, 1, peakHour))],
       ['Incoming / outgoing', number.format(stats.incoming) + ' / ' + number.format(stats.outgoing)],
@@ -180,7 +204,7 @@
     $('people').innerHTML = ranked.length
       ? ranked.slice(0, 12).map(([id, entry]) => `<div class="call-line">
         <button type="button" data-caller="${id}">${escape(archive.labels[id])}</button>
-        <small>${number.format(entry.count)} calls · ${time(entry.seconds)}</small></div>`).join('')
+        <small>${callCount(entry.count)} · ${time(entry.seconds)}</small></div>`).join('')
       : '<p>No matching callers.</p>'
 
     page = Math.min(page, Math.max(0, Math.ceil(total / pageSize) - 1))
@@ -266,6 +290,16 @@
       render()
     })
   }
+  $('call-chips').addEventListener('click', event => {
+    const button = event.target.closest('[data-clear-scope]')
+    if (!button) return
+    const id = button.dataset.clearScope
+    $(id).value = ''
+    if (id === 'contact') selectedCaller = null
+    page = 0
+    render()
+    $('call-filter').focus()
+  })
   $('people').addEventListener('click', event => {
     const caller = event.target.closest('[data-caller]')
     if (!caller) return
@@ -299,7 +333,7 @@
         person === 3 ? [0, 1, 2] : []]
     })
     $('demo').hidden = false
-    $('preview').hidden = true
+    $('import').hidden = true
     start({calls: rows, labels})
   })
   $('call-directions').addEventListener('click', event => {
@@ -319,7 +353,7 @@
     const participants = call.participants.length
       ? `<h3>Recorded participants</h3><ul>${call.participants.map(id => '<li>'+escape(archive.labels[id])+'</li>').join('')}</ul>`
       : archive.labels[call.person].startsWith('Group call ') ? '<p>This record has no participant list.</p>' : ''
-    dialog.innerHTML = `<div class="modal-head"><h2>${escape(archive.labels[call.person])}</h2>
+    dialog.innerHTML = `<div class="modal-head"><h2 id="call-detail-heading">${escape(archive.labels[call.person])}</h2>
       <button type="button" class="close" aria-label="Back">←</button></div>
       <div class="prose"><p>${escape(stamp.format(call.date))}</p>
       <p>${escape(serviceNames[call.service] || 'Other')} · ${directionNames[call.direction]} · ${statusNames[call.status]} · ${time(call.seconds)}</p>${participants}</div>`

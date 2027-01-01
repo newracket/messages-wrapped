@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-bs-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,12 +7,16 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' file: data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; style-src 'self' file: 'unsafe-inline'; worker-src blob:">
 <title>iMessage Wrapped</title>
 <link rel="icon" href="../shared/apple-assets/mark.svg">
-<link rel="stylesheet" href="../shared/vendor/bootstrap-grid.min.css">
+<link rel="stylesheet" href="../shared/framework.css">
 <link rel="stylesheet" href="../shared/dashboard.css">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../shared/analytics-theme.css">
 <link rel="stylesheet" href="../shared/dashboard-switch.css">
 <script defer src="../shared/dashboard-switch.js"></script>
 <script defer src="../shared/components.js"></script>
+<script defer src="../shared/messaging-ui.js"></script>
+<script defer src="../shared/recap.js"></script>
+<script defer src="../shared/messaging-archive.js"></script>
 <script defer src="../shared/import-guide.js"></script>
 <script defer src="../shared/dashboard-history.js"></script>
 <script defer src="../shared/vendor/chart.umd.min.js"></script>
@@ -27,7 +31,7 @@
 <header><div class="wrap">
   <div class="brand"><img src="../shared/apple-assets/mark.svg" alt=""><span class="brand-name">Wrapped</span>
     <details class="dashboard-switch">
-      <summary aria-label="Switch dashboard, currently iMessage">iMessage</summary>
+      <summary role="button" aria-label="Switch dashboard, currently iMessage">iMessage</summary>
       <div class="dashboard-options">
         <a href="../discord/index.html">Discord</a>
         <a href="index.html" aria-current="page">iMessage</a>
@@ -36,7 +40,7 @@
     </details>
   </div>
   <div class="account"><button id="info" aria-label="About the data"><i data-icon="info"></i><span>Data info</span></button>
-    <button type="button" data-import-guide="header" class="outline">Import history</button>
+    <button type="button" data-import-guide="header" class="btn btn-outline-secondary outline">Import history</button>
   </div>
 </div></header>
 <main class="wrap">
@@ -45,21 +49,21 @@
   <section class="page-heading">
     <div class="heading-text"><h1 id="title">iMessage analytics</h1><p id="coverage" class="hero-detail"></p></div>
     <div class="hero-actions">
-      <button class="primary" id="play" disabled><i data-icon="play"></i>Play recap</button>
+      <button class="btn btn-primary primary" id="play" disabled><i data-icon="play"></i>Play recap</button>
       <button id="summary" aria-label="Preview summary card" title="Preview summary card" disabled><i data-icon="image"></i><span>Summary card</span></button>
     </div>
   </section>
   <section id="startGuide" class="panel import-empty">
     <h2>Import your message archive</h2>
     <p id="setup-status">Load the history available on this Mac to see your statistics.</p>
-    <div class="import-actions"><button type="button" data-import-guide class="primary">Import history</button><button type="button" id="preview" class="outline">Try sample data</button></div>
+    <div class="import-actions"><button type="button" data-import-guide class="btn btn-primary primary">Import history</button><button type="button" id="preview" class="btn btn-outline-secondary outline">Try sample data</button></div>
   </section>
   <div id="dashboard" hidden>
   <div class="toolbar">
     <nav aria-label="Statistics" id="tabs"></nav>
     <div class="controls">
       <label class="select year"><i data-icon="calendar"></i><span id="yearText"></span><select id="year" aria-label="Year"></select><i data-icon="down"></i></label>
-      <button class="outline" id="filter"><i data-icon="filter"></i>Filters<span id="badge"></span></button>
+      <button class="btn btn-outline-secondary outline" id="filter"><i data-icon="filter"></i>Filters<span id="badge"></span></button>
     </div>
   </div>
   <div id="chips"></div>
@@ -68,7 +72,7 @@
   </div>
   <footer><span><i data-icon="lock"></i>Local archive · Pacific time</span></footer>
 </main>
-<dialog id="modal"></dialog>
+<dialog id="modal" aria-labelledby="modal-heading"></dialog>
 <div id="tip" hidden></div>
-<dialog id="import-guide"></dialog>
+<dialog id="import-guide" aria-labelledby="import-guide-heading"></dialog>
 </body></html>

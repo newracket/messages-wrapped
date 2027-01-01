@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-bs-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,9 +8,10 @@
 <title>Calls &amp; FaceTime Wrapped</title>
 <link rel="icon" href="../shared/apple-assets/mark.svg">
 <link rel="stylesheet" href="../shared/dashboard-switch.css">
-<link rel="stylesheet" href="../shared/vendor/bootstrap-grid.min.css">
+<link rel="stylesheet" href="../shared/framework.css">
 <link rel="stylesheet" href="../shared/dashboard.css">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../shared/analytics-theme.css">
 <script defer src="../shared/dashboard-switch.js"></script>
 <script defer src="../shared/components.js"></script>
 <script defer src="../shared/import-guide.js"></script>
@@ -24,7 +25,7 @@
 <header><div class="wrap">
   <div class="brand"><img src="../shared/apple-assets/mark.svg" alt=""><span class="brand-name">Wrapped</span>
     <details class="dashboard-switch">
-      <summary aria-label="Switch dashboard, currently Calls and FaceTime">Calls &amp; FaceTime</summary>
+      <summary role="button" aria-label="Switch dashboard, currently Calls and FaceTime">Calls &amp; FaceTime</summary>
       <div class="dashboard-options">
         <a href="../discord/index.html">Discord</a>
         <a href="../imessage/index.html">iMessage</a>
@@ -32,7 +33,7 @@
       </div>
     </details>
   </div>
-  <div class="account"><button type="button" data-import-guide="header" class="outline">Import history</button></div>
+  <div class="account"><button type="button" data-import-guide="header" class="btn btn-outline-secondary outline">Import history</button></div>
 </div></header>
 <main class="wrap">
   <button class="dashboard-back" type="button" data-dashboard-back hidden>← Back</button>
@@ -44,7 +45,7 @@
   <section id="import" class="panel import-empty">
     <h2>Import your call history</h2>
     <p>Load the history available on this Mac to see your statistics.</p>
-    <div class="import-actions"><button type="button" data-import-guide class="primary">Import history</button><button type="button" id="preview" class="outline">Try sample data</button></div>
+    <div class="import-actions"><button type="button" data-import-guide class="btn btn-primary primary">Import history</button><button type="button" id="preview" class="btn btn-outline-secondary outline">Try sample data</button></div>
   </section>
 
   <section id="dashboard" hidden aria-label="Call statistics">
@@ -52,28 +53,29 @@
       <nav id="tabs" aria-label="Call statistics"></nav>
       <div class="controls">
         <label class="select year"><span id="yearText"></span><select id="year" aria-label="Year"></select></label>
-        <button id="call-filter" class="outline" type="button" aria-controls="call-filters" aria-expanded="false">Filters</button>
+        <button id="call-filter" class="btn btn-outline-secondary outline" type="button" aria-controls="call-filters" aria-expanded="false">Filters<span id="call-filter-count" hidden></span></button>
       </div>
     </div>
     <div class="panel filter-fields" id="call-filters" hidden>
-      <label>From<input id="from" type="date"></label>
-      <label>Through<input id="through" type="date"></label>
-      <label>Service<select id="service">
+      <label>From<input class="form-control" id="from" type="date"></label>
+      <label>Through<input class="form-control" id="through" type="date"></label>
+      <label>Service<select id="service" class="form-select">
         <option value="">All services</option><option value="any-facetime">All FaceTime</option>
         <option value="video">FaceTime video</option><option value="audio">FaceTime audio</option>
         <option value="facetime">FaceTime, type unknown</option><option value="phone">Phone</option><option value="other">Other</option>
       </select></label>
-      <label>Direction<select id="direction">
+      <label>Direction<select id="direction" class="form-select">
         <option value="">Both directions</option><option value="incoming">Incoming</option>
         <option value="outgoing">Outgoing</option><option value="unknown">Unknown</option>
       </select></label>
-      <label>Status<select id="call-status">
+      <label>Status<select id="call-status" class="form-select">
         <option value="">All statuses</option><option value="answered">Answered</option><option value="missed">Missed incoming</option>
         <option value="unanswered">Unanswered outgoing</option><option value="unknown">Unknown</option>
       </select></label>
-      <label>Find caller<input id="contact" type="search" placeholder="Name or caller label"></label>
+      <label>Find caller<input class="form-control" id="contact" type="search" placeholder="Name or caller label"></label>
       <button id="reset" type="button">Reset filters</button>
     </div>
+    <div id="call-chips" class="active-filters" aria-label="Active filters"></div>
     <p id="selection" role="status"></p>
     <div id="cards" class="cards call-cards" data-call-view="Overview"></div>
     <div class="split" data-call-view="Overview">
@@ -99,7 +101,7 @@
   </section>
   <footer>Local call history · Browser time zone</footer>
 </main>
-<dialog id="import-guide"></dialog>
-<dialog id="call-detail"></dialog>
+<dialog id="import-guide" aria-labelledby="import-guide-heading"></dialog>
+<dialog id="call-detail" aria-labelledby="call-detail-heading"></dialog>
 </body>
 </html>

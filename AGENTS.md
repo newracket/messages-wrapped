@@ -20,8 +20,9 @@ This repository contains three static, offline dashboards. `discord/index.html` 
 
 | Area | Entry points |
 | --- | --- |
-| Shared UI | `shared/dashboard.css` and `shared/components.js` |
+| Shared UI | `shared/dashboard.css`, `shared/analytics-theme.css`, `shared/components.js`, and the locally vendored Bootstrap stylesheet |
 | Shared dashboard switcher and Back links | `shared/dashboard-switch.js`, `shared/dashboard-switch.css`, the three HTML headers |
+| Shared message dashboards | `shared/messaging-ui.js`, `shared/messaging-archive.js`, and `shared/recap.js` |
 | Discord archive and charts | `discord/build.py`, `discord/app.js`, `discord/stats.js` |
 | Native Mac picker, read-only snapshot, Contacts, and local export | `shared/macos/`, platform `make-app.sh` scripts and `export.py` modules |
 | iMessage charts and preview | `imessage/setup.js`, `imessage/app.js`, `imessage/stats.js`, `imessage/demo.py` |
@@ -38,4 +39,4 @@ node --check shared/phrase-groups.js
 node --check shared/monthly-leaders.js
 ```
 
-On Mac, also build both apps with `bash imessage/make-app.sh` and `bash calls/make-app.sh` when changing the native importer. For navigation or UI changes, open the local HTML pages and check the dropdown, Back links, and affected filters in a browser. GitHub hosts the source. Each populated recap is run locally.
+On Mac, also build both apps with `bash imessage/make-app.sh` and `bash calls/make-app.sh` when changing the native importer. For navigation or UI changes, walk through the [browser audit stories](docs/ui-ux-audit.md) using fictional records. The in-app browser supports an isolated localhost test site. Open the local HTML pages directly when using your own data. GitHub hosts the source. Each populated recap is run locally.

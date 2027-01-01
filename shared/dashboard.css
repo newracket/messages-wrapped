@@ -29,9 +29,6 @@ header .wrap{height:74px}
 .avatar{width:34px;height:34px;position:relative}
 .avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover}
 .avatar:after{content:"";background:#54dc9b;border-radius:50%;width:9px;height:9px;border:2px solid #12121d;position:absolute;right:-2px;bottom:-1px}
-.hero{width:100%;margin:28px 0 18px;aspect-ratio:600/140;min-height:242px;border-radius:20px;overflow:hidden;background:#241651 linear-gradient(90deg,#171831bb,transparent 74%) center/cover no-repeat;image-rendering:pixelated;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;box-shadow:inset 0 0 0 1px #c4b2ff29;padding:0 4.1%}
-.eyebrow{display:flex;align-items:center;gap:9px;letter-spacing:2.6px;font-weight:800;font-size:12px;color:#d6c4ff}
-.spark{font-size:21px;color:#ffdc81;line-height:1}
 h1{font:400 clamp(76px,7.8vw,111px)/.96 Jersey,monospace;letter-spacing:-1px;color:#fffcff;text-shadow:0 .05em #7150b1,0 .09em #201537;margin:4px 0 23px}
 .primary{background:#bea6ff;color:#201535;font-size:15px;font-weight:800;border-radius:11px;padding:0 21px;height:44px;gap:9px}
 .primary:hover{color:#150932;background:#d0bdff}
@@ -160,21 +157,17 @@ form .caption{margin:0}
 @media(max-width:1080px){
 .wrap{width:93%}.card{padding:18px 16px}.sparkline{width:27%;height:34px;bottom:20px}.stat-title{font-size:14px;gap:9px}.pixel{width:25px;height:25px}.detail{font-size:12px}.panel{padding:19px}.split,.cards,#output:not([hidden]){gap:14px}
 nav{gap:20px}nav button{font-size:14px}.split.wide{grid-template-columns:minmax(0,1.6fr) minmax(290px,1fr)}
-.hero{min-height:210px}.graph{margin-left:39px}.ticks span:nth-child(even){display:none}
+.graph{margin-left:39px}.ticks span:nth-child(even){display:none}
 }
 @media(max-width:890px){
 .toolbar{flex-direction:column-reverse;align-items:stretch;gap:0}
 .controls{justify-content:flex-end}nav{justify-content:space-between;gap:8px}nav button{height:58px}
-.hero{position:relative;margin:18px 0 12px}h1{font-size:8.9vw}
 .cards{grid-template-columns:repeat(2,minmax(0,1fr))}.sparkline{width:33%;height:45px}.split.wide{grid-template-columns:1fr}
 .stat-title{font-size:15px}.heat{gap:2px}.heat button{border-radius:1px}
 }
 @media(max-width:650px){
 header .wrap{height:62px}.brand{font-size:18px;gap:4px}.brand img{width:29px;margin-right:3px}.account{gap:13px}.identity{padding:0;border:0}.identity b,#info span{display:none}
-.wrap{width:92%}.hero{aspect-ratio:auto;background-size:175% 100%;background-position:80% center;min-height:0;height:37.56vw;margin:16px 0;border-radius:14px;isolation:isolate}
-.hero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#23164ff5,#241950cc 35%,transparent 64%);z-index:-1}
-.eyebrow{font-size:9px;gap:4px;letter-spacing:1.3px}.spark{font-size:15px}
-h1{font-size:clamp(42px,10vw,60px);max-width:47%;line-height:.85;margin:9px 0 15px}
+.wrap{width:92%}
 #play{height:34px;padding:0 13px;font-size:12px;border-radius:8px}
 .controls{justify-content:space-between}.year,.outline{height:36px;font-size:13px}.toolbar{margin-bottom:15px;gap:7px}
 nav button{font-size:12px;gap:5px;flex-direction:column;height:59px}nav button svg{width:18px;height:18px}
@@ -190,8 +183,6 @@ nav button{font-size:12px;gap:5px;flex-direction:column;height:59px}nav button s
 footer{display:grid;gap:5px;font-size:12px}.pair{gap:9px}.days button,.days button[aria-pressed=true]{font-size:11px;padding:5px}.filters{padding:18px}.modal-actions{bottom:-18px;padding-bottom:18px}
 }
 @media(max-width:430px){
-.hero{background-color:#271857}
-h1{font-size:10.5vw;margin:6px 0 12px}
 #play{height:29px;font-size:11px}
 .activity h2 svg{display:none}
 .sparkline{width:19%;height:21px}.detail{max-width:79%}
@@ -211,7 +202,7 @@ h1{font-size:10.5vw;margin:6px 0 12px}
 .save small{font-size:11px}.save .primary{font-size:13px;padding:0 12px}
 }
 @media(max-width:430px){#summary{width:29px;height:29px}#summary svg{width:15px}}
-@media(max-width:360px){.eyebrow{display:none}.detail{max-width:100%}.sparkline{display:none}.panel{padding:12px}.stat-title{font-size:11px}.stat-title .pixel{width:16px}}
+@media(max-width:360px){.detail{max-width:100%}.sparkline{display:none}.panel{padding:12px}.stat-title{font-size:11px}.stat-title .pixel{width:16px}}
 /* Conversation comparisons */
 .conversations .panel-head{flex-wrap:wrap;margin-bottom:10px}
 .chat-tools,.chat-foot,.chat-foot>div{display:flex;align-items:center;gap:9px}
@@ -260,9 +251,6 @@ h1{font-size:10.5vw;margin:6px 0 12px}
 .conversations td{font-size:13px}
 }
 
-.hero { background-image: linear-gradient(90deg,#171831bb,transparent 74%),var(--hero-art, url(apple-assets/night.png)); background-size: 100% 100%; }
-.hero .hero-detail { color: #dedaf8; }
-.dashboard-content { display: grid; gap: 18px; }
 .filter-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(145px,1fr)); gap: 14px; }
 .filter-fields label { display: grid; gap: 6px; color: var(--muted); }
 .filter-fields input, .filter-fields select, .field-select {
